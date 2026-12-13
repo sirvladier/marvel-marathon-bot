@@ -22,15 +22,6 @@ MENU_COMMANDS = {
     "↩️ Отменить": "/undo",
 }
 
-MENU = {
-    "keyboard": [
-        [{"text": "🎬 Что смотрим"}, {"text": "📋 Список"}],
-        [{"text": "📊 Прогресс"}, {"text": "↩️ Отменить"}],
-    ],
-    "resize_keyboard": True,
-    "is_persistent": True,
-}
-
 HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
     "Я подсказываю, какой фильм смотреть следующим, и запоминаю, что вы уже посмотрели.\n\n"
@@ -97,7 +88,7 @@ class Bot:
 
     def send(self, chat_id: int, text: str, markup: dict | None = None):
         if markup is None:
-            markup = {"remove_keyboard": True} if chat_id < 0 else MENU
+            markup = {"remove_keyboard": True}
         return self.api(
             "sendMessage", chat_id=chat_id, text=text, parse_mode="HTML",
             reply_markup=markup, link_preview_options={"is_disabled": True},
@@ -108,7 +99,8 @@ class Bot:
         return {"inline_keyboard": [
             [{"text": "✅ Посмотрели", "callback_data": f"w:{film['id']}"}],
             [{"text": "⏭ Пропустить", "callback_data": f"s:{film['id']}"},
-             {"text": "📋 Список", "callback_data": "list"}],
+             {"text": "📋 Список", "callback_data": "list"},
+             {"text": "📊 Прогресс", "callback_data": "stats"}],
         ]}
 
     def send_card(self, chat_id: int, film: dict, header: str = "🍿 Смотрим дальше") -> None:
@@ -169,6 +161,10 @@ class Bot:
             page = index // PAGE_SIZE
         self.send(chat_id, m.list_text(films, state, self.today()), self.list_markup(page))
 
+    def send_stats(self, chat_id: int) -> None:
+        if self.allow_action(chat_id, "stats", COMMAND_INTERVAL):
+            self.send(chat_id, m.stats_text(self.films(), self.state(), self.today()))
+
     # ---------- обработка ----------
 
     def send_rating_poll(self, chat_id: int, film: dict) -> None:
@@ -220,6 +216,9 @@ class Bot:
         command = MENU_COMMANDS.get(text, command)
         if command not in ("/start", "/help", "/next", "/list", "/stats", "/undo", "/order"):
             return
+        if command == "/stats":
+            self.send_stats(chat_id)
+            return
         if command in ("/undo", "/order"):
             if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
                 return
@@ -231,8 +230,6 @@ class Bot:
             self.send_next(chat_id)
         elif command == "/list":
             self.send_list(chat_id)
-        elif command == "/stats":
-            self.send(chat_id, m.stats_text(self.films(), self.state(), self.today()))
         elif command == "/undo":
             self.undo(chat_id)
         elif command == "/order":
@@ -327,6 +324,8 @@ class Bot:
         elif kind == "list" or (kind == "l" and "photo" in message):
             if self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
                 self.send_list(chat_id)
+        elif kind == "stats":
+            self.send_stats(chat_id)
         elif kind == "l":
             if self.allow_action(chat_id, "navigation", 2):
                 self.refresh_list(message, int(rest or 0))

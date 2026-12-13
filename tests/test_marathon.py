@@ -181,8 +181,24 @@ class BotFlowTest(unittest.TestCase):
                     bot.handle_update({"message": {
                         "chat": {"id": 100}, "from": {"id": user_id}, "text": command,
                     }})
-            self.assertEqual([method for method, _ in bot.calls], ["sendMessage"])
+            self.assertEqual([method for method, _ in bot.calls], ["sendMessage", "sendMessage"])
             self.assertIn("Марафон Marvel", bot.calls[0][1]["text"])
+            self.assertIn("Прогресс марафона", bot.calls[1][1]["text"])
+
+    def test_stats_works_after_next_and_removes_only_the_reply_keyboard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            message = {"chat": {"id": 100}, "from": {"id": 1}}
+            bot.handle_update({"message": {**message, "text": "/next@marvel_bot"}})
+            bot.handle_update({"message": {**message, "text": "/stats@marvel_bot"}})
+            bot.handle_update({"callback_query": {
+                "id": "q", "data": "stats", "from": message["from"], "message": message,
+            }})
+            self.assertEqual([method for method, _ in bot.calls],
+                             ["sendPhoto", "sendMessage", "answerCallbackQuery"])
+            self.assertIn({"text": "📊 Прогресс", "callback_data": "stats"},
+                          bot.calls[0][1]["reply_markup"]["inline_keyboard"][1])
+            self.assertEqual(bot.calls[1][1]["reply_markup"], {"remove_keyboard": True})
 
     def test_group_member_commands_get_no_reply(self):
         with tempfile.TemporaryDirectory() as tmp:
