@@ -1,0 +1,137 @@
+import json
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+from bot import marathon as m
+from bot.app import Bot
+from bot.config import FILMS_PATH
+from bot.ratings import parse_kinopoisk_xml, parse_letterboxd
+
+TODAY = date(2026, 12, 13)
+
+
+class FilmsDataTest(unittest.TestCase):
+    def test_films_file_is_complete(self):
+        films = m.load_films(FILMS_PATH)
+        ids = [f["id"] for f in films]
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(sorted(f["chrono"] for f in films), list(range(1, len(films) + 1)))
+        for film in films:
+            for key in ("title", "title_en", "year", "release", "synopsis"):
+                self.assertTrue(film.get(key), f"{film['id']}: нет {key}")
+            if m.is_released(film, TODAY):
+                self.assertTrue(film.get("poster"), f"{film['id']}: нет постера")
+                self.assertEqual(set(film["ratings"]), {"imdb", "kp", "letterboxd"}, film["id"])
+
+    def test_cards_fit_photo_caption(self):
+        films = m.load_films(FILMS_PATH)
+        state = m.State()
+        for film in films:
+            self.assertLessEqual(len(m.film_card(films, state, film, TODAY)), 1024, film["id"])
+
+
+class MarathonTest(unittest.TestCase):
+    def setUp(self):
+        self.films = m.load_films(FILMS_PATH)
+
+    def test_next_skips_watched_and_respects_order(self):
+        state = m.State(watched={"incredible-hulk": "2026-12-13"})
+        self.assertEqual(m.next_film(self.films, state, TODAY)["id"], "iron-man")
+        state.mark_watched("iron-man", TODAY)
+        self.assertEqual(m.next_film(self.films, state, TODAY)["id"], "iron-man-2")
+        state.order = "chrono"
+        self.assertEqual(m.next_film(self.films, state, TODAY)["id"], "captain-america")
+
+    def test_unreleased_film_is_not_next(self):
+        state = m.State(watched={f["id"]: "2026-12-13" for f in self.films if f["id"] != "avengers-doomsday"})
+        self.assertIsNone(m.next_film(self.films, state, TODAY))
+        self.assertEqual(m.next_film(self.films, state, date(2027, 1, 1))["id"], "avengers-doomsday")
+
+    def test_skip_undo_and_roundtrip(self):
+        state = m.State()
+        self.assertTrue(state.mark_watched("iron-man", TODAY))
+        self.assertFalse(state.mark_watched("iron-man", TODAY))
+        self.assertTrue(state.skip("thor"))
+        self.assertEqual(m.next_film(self.films, state, TODAY)["id"], "incredible-hulk")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "state.json"
+            state.save(path)
+            loaded = m.State.load(path)
+        self.assertEqual(loaded.watched, {"iron-man": "2026-12-13"})
+        self.assertEqual(loaded.skipped, ["thor"])
+        self.assertEqual(loaded.last_watched(), "iron-man")
+        loaded.unmark("iron-man")
+        self.assertIsNone(loaded.last_watched())
+
+    def test_texts(self):
+        state = m.State(watched={"incredible-hulk": "2026-12-13"})
+        text = m.list_text(self.films, state, TODAY)
+        self.assertIn("✅ 2. Невероятный Халк", text)
+        self.assertIn("▶️ 1. <b>Железный человек</b>", text)
+        self.assertIn("🔜", text)
+        stats = m.stats_text(self.films, state, TODAY)
+        self.assertIn("Посмотрели: 1 фильм", stats)
+        self.assertEqual(m.plural(22, "фильм", "фильма", "фильмов"), "фильма")
+        self.assertEqual(m.runtime_text(126), "2 ч 6 мин")
+
+
+class ParsersTest(unittest.TestCase):
+    def test_kinopoisk(self):
+        xml = ('<rating><kp_rating num_vote="764314">7.997</kp_rating>'
+               '<imdb_rating num_vote="1262744">7.9</imdb_rating></rating>')
+        self.assertEqual(parse_kinopoisk_xml(xml), {"kp": 8.0, "imdb": 7.9})
+        self.assertEqual(parse_kinopoisk_xml('<kp_rating num_vote="0">0</kp_rating>'), {})
+
+    def test_letterboxd(self):
+        html = ('<script>/* <![CDATA[ */{"image":"https://x/p.jpg",'
+                '"aggregateRating":{"ratingValue":3.83}}/* ]]> */</script> 126&nbsp;mins')
+        self.assertEqual(parse_letterboxd(html), {"letterboxd": 3.83, "poster": "https://x/p.jpg", "runtime": 126})
+
+
+class FakeBot(Bot):
+    def __init__(self, tmp: Path):
+        state = tmp / "state.json"
+        m.State(watched={"incredible-hulk": "2026-12-13"}).save(state)
+        super().__init__("1:x", {100}, FILMS_PATH, state)
+        self.calls = []
+
+    def today(self):
+        return TODAY
+
+    def api(self, method, **params):
+        self.calls.append((method, params))
+        return {}
+
+
+class BotFlowTest(unittest.TestCase):
+    def test_watched_button_marks_and_sends_next(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            bot.handle_update({"callback_query": {
+                "id": "q", "data": "w:iron-man",
+                "message": {"chat": {"id": 100}, "message_id": 5, "photo": [{}], "caption": "card"},
+            }})
+            self.assertIn("iron-man", bot.state().watched)
+            methods = [c[0] for c in bot.calls]
+            self.assertEqual(methods, ["editMessageCaption", "answerCallbackQuery", "sendPhoto"])
+            self.assertIn("Железный человек 2", bot.calls[-1][1]["caption"])
+
+    def test_list_toggle_and_foreign_chat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            bot.handle_update({"callback_query": {
+                "id": "q", "data": "t:incredible-hulk:0",
+                "message": {"chat": {"id": 100}, "message_id": 6, "text": "list"},
+            }})
+            self.assertNotIn("incredible-hulk", bot.state().watched)
+            bot.calls.clear()
+            bot.handle_update({"message": {"chat": {"id": 999}, "text": "/next"}})
+            self.assertEqual(bot.calls, [])
+            bot.handle_update({"message": {"chat": {"id": 100}, "text": "📊 Прогресс"}})
+            self.assertEqual(bot.calls[0][0], "sendMessage")
+
+
+if __name__ == "__main__":
+    unittest.main()

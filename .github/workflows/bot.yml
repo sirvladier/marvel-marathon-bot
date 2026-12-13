@@ -1,0 +1,45 @@
+name: Марафон-бот
+
+# Бот работает сессиями по ~5,5 часа (лимит job в Actions — 6 часов).
+# Расписание каждые 15 минут ставит следующую сессию в очередь:
+# пока идёт текущая, новая ждёт в concurrency-группе и стартует сразу после неё.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Сколько минут работать"
+        default: "330"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: marathon-bot
+  cancel-in-progress: false
+
+jobs:
+  poll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Настроить git для сохранения отметок
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Запустить бота
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          TIMEZONE: ${{ vars.TIMEZONE || 'Europe/Moscow' }}
+          GIT_PERSIST: "true"
+        run: python -m bot --max-minutes "${{ inputs.minutes || '330' }}"

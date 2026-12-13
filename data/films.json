@@ -1,0 +1,742 @@
+{
+  "updated_at": "2026-12-13",
+  "films": [
+    {
+      "id": "iron-man",
+      "title": "Железный человек",
+      "title_en": "Iron Man",
+      "year": 2008,
+      "release": "2008-04-30",
+      "chrono": 3,
+      "imdb": "tt0371746",
+      "kp": 61237,
+      "letterboxd": "iron-man-2008",
+      "ratings": {
+        "imdb": 7.9,
+        "kp": 8.0,
+        "letterboxd": 3.83
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/0/8/2/5/50825-iron-man-0-600-0-900-crop.jpg?v=f03c15122c",
+      "runtime": 126,
+      "synopsis": "Гениальный изобретатель и торговец оружием Тони Старк попадает в плен к террористам. Чтобы выбраться, он собирает в пещере бронированный костюм и, вернувшись домой, решает изменить свою жизнь."
+    },
+    {
+      "id": "incredible-hulk",
+      "title": "Невероятный Халк",
+      "title_en": "The Incredible Hulk",
+      "year": 2008,
+      "release": "2008-06-13",
+      "chrono": 5,
+      "imdb": "tt0800080",
+      "kp": 255380,
+      "letterboxd": "the-incredible-hulk",
+      "ratings": {
+        "imdb": 6.6,
+        "kp": 6.8,
+        "letterboxd": 2.59
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/0/8/2/7/50827-the-incredible-hulk-0-600-0-900-crop.jpg?v=f03c15122c",
+      "runtime": 114,
+      "synopsis": "Учёный Брюс Беннер скрывается от военных и ищет лекарство от облучения, из-за которого в гневе превращается в Халка. Генерал Росс не оставляет погоню и готов создать чудовище посильнее."
+    },
+    {
+      "id": "iron-man-2",
+      "title": "Железный человек 2",
+      "title_en": "Iron Man 2",
+      "year": 2010,
+      "release": "2010-04-29",
+      "chrono": 4,
+      "imdb": "tt1228705",
+      "kp": 411924,
+      "letterboxd": "iron-man-2",
+      "ratings": {
+        "imdb": 6.9,
+        "kp": 7.5,
+        "letterboxd": 3.09
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/6/5/1/1/46511-iron-man-2-0-600-0-900-crop.jpg?v=67e856ad63",
+      "runtime": 124,
+      "synopsis": "Мир знает, что Тони Старк — Железный человек. Правительство требует отдать костюм, реактор в груди отравляет хозяина, а русский физик Иван Ванко жаждет мести."
+    },
+    {
+      "id": "thor",
+      "title": "Тор",
+      "title_en": "Thor",
+      "year": 2011,
+      "release": "2011-04-27",
+      "chrono": 6,
+      "imdb": "tt0800369",
+      "kp": 258941,
+      "letterboxd": "thor",
+      "ratings": {
+        "imdb": 7.0,
+        "kp": 7.1,
+        "letterboxd": 2.9
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/6/4/5/6/46456-thor-0-600-0-900-crop.jpg?v=36c210ad0d",
+      "runtime": 115,
+      "synopsis": "Бога грома Тора изгоняют из Асгарда на Землю за высокомерие и лишают силы. Пока он учится быть достойным молота, его брат Локи плетёт интриги дома."
+    },
+    {
+      "id": "captain-america",
+      "title": "Первый мститель",
+      "title_en": "Captain America: The First Avenger",
+      "year": 2011,
+      "release": "2011-07-22",
+      "chrono": 1,
+      "imdb": "tt0458339",
+      "kp": 160946,
+      "letterboxd": "captain-america-the-first-avenger",
+      "ratings": {
+        "imdb": 6.9,
+        "kp": 6.7,
+        "letterboxd": 3.38
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/0/8/0/9/50809-captain-america-the-first-avenger-0-600-0-900-crop.jpg?v=5a0d520040",
+      "runtime": 124,
+      "synopsis": "1940-е. Хилый, но упрямый Стив Роджерс становится суперсолдатом после секретного эксперимента и выходит против ГИДРЫ и Красного Черепа."
+    },
+    {
+      "id": "avengers",
+      "title": "Мстители",
+      "title_en": "The Avengers",
+      "year": 2012,
+      "release": "2012-04-25",
+      "chrono": 7,
+      "imdb": "tt0848228",
+      "kp": 263531,
+      "letterboxd": "the-avengers-2012",
+      "ratings": {
+        "letterboxd": 3.79,
+        "imdb": 8.0,
+        "kp": 7.9
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/3/6/7/7/8/36778-the-avengers-2012-0-600-0-900-crop.jpg?v=d0e2add158",
+      "runtime": 143,
+      "synopsis": "Локи приводит на Землю инопланетную армию. Ник Фьюри собирает Железного человека, Капитана Америку, Тора, Халка, Чёрную вдову и Соколиного глаза в одну очень неуживчивую команду."
+    },
+    {
+      "id": "iron-man-3",
+      "title": "Железный человек 3",
+      "title_en": "Iron Man 3",
+      "year": 2013,
+      "release": "2013-04-24",
+      "chrono": 9,
+      "imdb": "tt1300854",
+      "kp": 462762,
+      "letterboxd": "iron-man-3",
+      "ratings": {
+        "imdb": 7.1,
+        "kp": 7.4,
+        "letterboxd": 3.16
+      },
+      "poster": "https://a.ltrbxd.com/resized/sm/upload/5r/0i/96/db/7XiGqZE8meUv7L4720L0tIDd7gO-0-600-0-900-crop.jpg?v=25f900a8ee",
+      "runtime": 130,
+      "synopsis": "После битвы за Нью-Йорк Тони Старк страдает от бессонницы и панических атак. Тем временем таинственный террорист Мандарин объявляет ему войну."
+    },
+    {
+      "id": "thor-2",
+      "title": "Тор 2: Царство тьмы",
+      "title_en": "Thor: The Dark World",
+      "year": 2013,
+      "release": "2013-10-31",
+      "chrono": 8,
+      "imdb": "tt1981115",
+      "kp": 595938,
+      "letterboxd": "thor-the-dark-world",
+      "ratings": {
+        "imdb": 6.7,
+        "kp": 7.2,
+        "letterboxd": 2.34
+      },
+      "poster": "https://a.ltrbxd.com/resized/sm/upload/pc/xw/7h/17/bnX5PqAdQZRXSw3aX3DutDcdso5-0-600-0-900-crop.jpg?v=4c0f579fe5",
+      "runtime": 112,
+      "synopsis": "Древние тёмные эльфы во главе с Малекитом пробуждаются, чтобы погрузить вселенную во тьму. Тору приходится объединиться с Локи."
+    },
+    {
+      "id": "captain-america-2",
+      "title": "Первый мститель: Другая война",
+      "title_en": "Captain America: The Winter Soldier",
+      "year": 2014,
+      "release": "2014-03-26",
+      "chrono": 10,
+      "imdb": "tt1843866",
+      "kp": 676266,
+      "letterboxd": "captain-america-the-winter-soldier",
+      "ratings": {
+        "imdb": 7.7,
+        "kp": 7.3,
+        "letterboxd": 3.79
+      },
+      "poster": "https://a.ltrbxd.com/resized/sm/upload/he/p6/cc/lg/zt6b493XEL2OQ1bCSKccZ7V0iRY-0-600-0-900-crop.jpg?v=6296209106",
+      "runtime": 136,
+      "synopsis": "Стив Роджерс служит в Щ.И.Т.е и привыкает к современному миру, пока не обнаруживает заговор внутри организации. Ему противостоит загадочный убийца — Зимний солдат."
+    },
+    {
+      "id": "guardians",
+      "title": "Стражи Галактики",
+      "title_en": "Guardians of the Galaxy",
+      "year": 2014,
+      "release": "2014-07-31",
+      "chrono": 11,
+      "imdb": "tt2015381",
+      "kp": 689066,
+      "letterboxd": "guardians-of-the-galaxy",
+      "ratings": {
+        "imdb": 8.0,
+        "kp": 7.9,
+        "letterboxd": 3.87
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/9/3/6/7/6/93676-guardians-of-the-galaxy-0-600-0-900-crop.jpg?v=3cc8cb967f",
+      "runtime": 121,
+      "synopsis": "Межгалактический авантюрист Питер Квилл крадёт таинственную сферу и становится мишенью. Ему приходится собрать шайку неудачников — ради спасения галактики."
+    },
+    {
+      "id": "avengers-2",
+      "title": "Мстители: Эра Альтрона",
+      "title_en": "Avengers: Age of Ultron",
+      "year": 2015,
+      "release": "2015-04-22",
+      "chrono": 13,
+      "imdb": "tt2395427",
+      "kp": 679830,
+      "letterboxd": "avengers-age-of-ultron",
+      "ratings": {
+        "imdb": 7.3,
+        "kp": 7.3,
+        "letterboxd": 3.35
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/8/1/6/0/5/81605-avengers-age-of-ultron-0-600-0-900-crop.jpg?v=d315efaff1",
+      "runtime": 141,
+      "synopsis": "Тони Старк создаёт систему миротворцев Альтрон, но искусственный интеллект решает, что угроза для мира — это люди. Мстителям приходится исправлять ошибку."
+    },
+    {
+      "id": "ant-man",
+      "title": "Человек-муравей",
+      "title_en": "Ant-Man",
+      "year": 2015,
+      "release": "2015-07-17",
+      "chrono": 14,
+      "imdb": "tt0478970",
+      "kp": 195496,
+      "letterboxd": "ant-man",
+      "ratings": {
+        "imdb": 7.2,
+        "kp": 7.1,
+        "letterboxd": 3.22
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/8/3/5/5/7/83557-ant-man-0-600-0-900-crop.jpg?v=17265166a5",
+      "runtime": 117,
+      "synopsis": "Бывший заключённый Скотт Лэнг получает костюм, позволяющий уменьшаться, и должен провернуть невозможное ограбление, чтобы технология не попала не в те руки."
+    },
+    {
+      "id": "captain-america-3",
+      "title": "Первый мститель: Противостояние",
+      "title_en": "Captain America: Civil War",
+      "year": 2016,
+      "release": "2016-04-27",
+      "chrono": 15,
+      "imdb": "tt3498820",
+      "kp": 822708,
+      "letterboxd": "captain-america-civil-war",
+      "ratings": {
+        "imdb": 7.8,
+        "kp": 7.4,
+        "letterboxd": 3.71
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/1/9/4/4/0/2/194402-captain-america-civil-war-0-600-0-900-crop.jpg?v=06d3eb3f8a",
+      "runtime": 147,
+      "synopsis": "Правительства требуют поставить Мстителей под контроль. Команда раскалывается: Тони Старк за договор, Стив Роджерс — против."
+    },
+    {
+      "id": "doctor-strange",
+      "title": "Доктор Стрэндж",
+      "title_en": "Doctor Strange",
+      "year": 2016,
+      "release": "2016-10-20",
+      "chrono": 19,
+      "imdb": "tt1211837",
+      "kp": 409600,
+      "letterboxd": "doctor-strange-2016",
+      "ratings": {
+        "imdb": 7.5,
+        "kp": 7.5,
+        "letterboxd": 3.51
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/0/9/3/8/1/209381-doctor-strange-0-600-0-900-crop.jpg?v=1466da225d",
+      "runtime": 115,
+      "synopsis": "Блестящий нейрохирург после аварии теряет способность оперировать и в поисках исцеления попадает в мир мистических искусств."
+    },
+    {
+      "id": "guardians-2",
+      "title": "Стражи Галактики. Часть 2",
+      "title_en": "Guardians of the Galaxy Vol. 2",
+      "year": 2017,
+      "release": "2017-05-05",
+      "chrono": 12,
+      "imdb": "tt3896198",
+      "kp": 841263,
+      "letterboxd": "guardians-of-the-galaxy-vol-2",
+      "ratings": {
+        "imdb": 7.6,
+        "kp": 7.8,
+        "letterboxd": 3.63
+      },
+      "poster": "https://a.ltrbxd.com/resized/sm/upload/1g/4f/6e/5b/prvWMj8cBFgVn5MLlsjlvH2hiIh-0-600-0-900-crop.jpg?v=edbe39cfb9",
+      "runtime": 137,
+      "synopsis": "Стражи защищают галактику и пытаются оставаться семьёй, пока Питер Квилл узнаёт правду о своём отце."
+    },
+    {
+      "id": "spider-man-homecoming",
+      "title": "Человек-паук: Возвращение домой",
+      "title_en": "Spider-Man: Homecoming",
+      "year": 2017,
+      "release": "2017-07-07",
+      "chrono": 18,
+      "imdb": "tt2250912",
+      "kp": 690593,
+      "letterboxd": "spider-man-homecoming",
+      "ratings": {
+        "imdb": 7.4,
+        "kp": 7.2,
+        "letterboxd": 3.51
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/4/2/7/1/0/242710-spider-man-homecoming-0-600-0-900-crop.jpg?v=61e8c57229",
+      "runtime": 133,
+      "synopsis": "Питер Паркер совмещает школу с работой Человека-паука и мечтает стать Мстителем. Шанс проявить себя дарит опасный Стервятник."
+    },
+    {
+      "id": "thor-3",
+      "title": "Тор: Рагнарёк",
+      "title_en": "Thor: Ragnarok",
+      "year": 2017,
+      "release": "2017-10-25",
+      "chrono": 20,
+      "imdb": "tt3501632",
+      "kp": 822709,
+      "letterboxd": "thor-ragnarok",
+      "ratings": {
+        "imdb": 7.9,
+        "kp": 7.7,
+        "letterboxd": 3.71
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/0/9/3/8/2/209382-thor-ragnarok-0-600-0-900-crop.jpg?v=0369e00db5",
+      "runtime": 131,
+      "synopsis": "Тор остаётся без молота и оказывается в плену на планете-свалке, а в Асгарде тем временем хозяйничает богиня смерти Хела. Нужно сбежать и предотвратить Рагнарёк."
+    },
+    {
+      "id": "black-panther",
+      "title": "Чёрная пантера",
+      "title_en": "Black Panther",
+      "year": 2018,
+      "release": "2018-02-14",
+      "chrono": 17,
+      "imdb": "tt1825683",
+      "kp": 623250,
+      "letterboxd": "black-panther",
+      "ratings": {
+        "imdb": 7.3,
+        "kp": 6.7,
+        "letterboxd": 3.73
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/0/9/3/8/3/209383-black-panther-0-600-0-900-crop.jpg?v=d6e7e2c7a4",
+      "runtime": 135,
+      "synopsis": "После гибели отца Т’Чалла становится королём Ваканды. Его право на трон оспаривает опасный соперник."
+    },
+    {
+      "id": "avengers-3",
+      "title": "Мстители: Война бесконечности",
+      "title_en": "Avengers: Infinity War",
+      "year": 2018,
+      "release": "2018-04-25",
+      "chrono": 21,
+      "imdb": "tt4154756",
+      "kp": 843649,
+      "letterboxd": "avengers-infinity-war",
+      "ratings": {
+        "imdb": 8.4,
+        "kp": 8.1,
+        "letterboxd": 4.11
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/2/6/6/6/1/226661-avengers-infinity-war-0-600-0-900-crop.jpg?v=8b35f60c0c",
+      "runtime": 149,
+      "synopsis": "Танос собирает Камни бесконечности, чтобы уничтожить половину жизни во вселенной. Всем героям приходится объединиться против него."
+    },
+    {
+      "id": "ant-man-2",
+      "title": "Человек-муравей и Оса",
+      "title_en": "Ant-Man and the Wasp",
+      "year": 2018,
+      "release": "2018-07-04",
+      "chrono": 22,
+      "imdb": "tt5095030",
+      "kp": 935940,
+      "letterboxd": "ant-man-and-the-wasp",
+      "ratings": {
+        "letterboxd": 2.81,
+        "imdb": 7.0,
+        "kp": 7.0
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/9/6/3/4/1/296341-ant-man-and-the-wasp-0-600-0-900-crop.jpg?v=a94b0d3017",
+      "runtime": 119,
+      "synopsis": "Скотт Лэнг под домашним арестом, но Хоуп ван Дайн и Хэнк Пим просят его помочь вернуть из квантового мира пропавшую Джанет."
+    },
+    {
+      "id": "captain-marvel",
+      "title": "Капитан Марвел",
+      "title_en": "Captain Marvel",
+      "year": 2019,
+      "release": "2019-03-06",
+      "chrono": 2,
+      "imdb": "tt4154664",
+      "kp": 843859,
+      "letterboxd": "captain-marvel",
+      "ratings": {
+        "imdb": 6.7,
+        "kp": 6.5,
+        "letterboxd": 2.63
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/2/6/7/5/0/226750-captain-marvel-0-600-0-900-crop.jpg?v=4be3c0c011",
+      "runtime": 124,
+      "synopsis": "1990-е. Пилот Кэрол Дэнверс со стёртой памятью оказывается в центре войны инопланетных рас и вместе с молодым Ником Фьюри ищет правду о себе."
+    },
+    {
+      "id": "avengers-4",
+      "title": "Мстители: Финал",
+      "title_en": "Avengers: Endgame",
+      "year": 2019,
+      "release": "2019-04-22",
+      "chrono": 23,
+      "imdb": "tt4154796",
+      "kp": 843650,
+      "letterboxd": "avengers-endgame",
+      "ratings": {
+        "imdb": 8.4,
+        "kp": 8.0,
+        "letterboxd": 4.04
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/2/2/6/6/6/0/226660-avengers-endgame-0-600-0-900-crop.jpg?v=d4006bfd5e",
+      "runtime": 181,
+      "synopsis": "После щелчка Таноса уцелевшие Мстители пытаются смириться с потерями — и ищут способ всё исправить."
+    },
+    {
+      "id": "spider-man-far-from-home",
+      "title": "Человек-паук: Вдали от дома",
+      "title_en": "Spider-Man: Far From Home",
+      "year": 2019,
+      "release": "2019-06-28",
+      "chrono": 26,
+      "imdb": "tt6320628",
+      "kp": 1008445,
+      "letterboxd": "spider-man-far-from-home",
+      "ratings": {
+        "imdb": 7.3,
+        "kp": 7.4,
+        "letterboxd": 3.43
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/3/6/2/9/7/7/362977-spider-man-far-from-home-0-600-0-900-crop.jpg?v=d139fbf2ae",
+      "runtime": 129,
+      "synopsis": "Питер Паркер отправляется с классом в Европу и хочет отдохнуть, но Ник Фьюри и загадочный Мистерио втягивают его в борьбу с чудовищами-Элементалями."
+    },
+    {
+      "id": "black-widow",
+      "title": "Чёрная вдова",
+      "title_en": "Black Widow",
+      "year": 2021,
+      "release": "2021-07-07",
+      "chrono": 16,
+      "imdb": "tt3480822",
+      "kp": 823956,
+      "letterboxd": "black-widow-2021",
+      "ratings": {
+        "imdb": 6.6,
+        "kp": 6.3,
+        "letterboxd": 2.99
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/2/7/8/0/7/427807-black-widow-0-600-0-900-crop.jpg?v=691395e563",
+      "runtime": 134,
+      "synopsis": "Наташа Романофф скрывается и сталкивается со своим прошлым: шпионской программой «Красная комната» и семьёй, которую она когда-то оставила."
+    },
+    {
+      "id": "shang-chi",
+      "title": "Шан-Чи и легенда десяти колец",
+      "title_en": "Shang-Chi and the Legend of the Ten Rings",
+      "year": 2021,
+      "release": "2021-09-01",
+      "chrono": 24,
+      "imdb": "tt9376612",
+      "kp": 1219149,
+      "letterboxd": "shang-chi-and-the-legend-of-the-ten-rings",
+      "ratings": {
+        "imdb": 7.3,
+        "kp": 7.3,
+        "letterboxd": 3.41
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/9/4/9/6/9/494969-shang-chi-and-the-legend-of-the-ten-rings-0-600-0-900-crop.jpg?v=49ce6b6893",
+      "runtime": 132,
+      "synopsis": "Шан-Чи живёт тихой жизнью в Сан-Франциско, пока прошлое — отец и могущественная организация «Десять колец» — не настигает его."
+    },
+    {
+      "id": "eternals",
+      "title": "Вечные",
+      "title_en": "Eternals",
+      "year": 2021,
+      "release": "2021-11-03",
+      "chrono": 25,
+      "imdb": "tt9032400",
+      "kp": 1198811,
+      "letterboxd": "eternals",
+      "ratings": {
+        "imdb": 6.2,
+        "kp": 6.3,
+        "letterboxd": 2.67
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/5/4/0/1/6/454016-eternals-0-600-0-900-crop.jpg?v=2578d04fd8",
+      "runtime": 156,
+      "synopsis": "Древняя раса бессмертных тысячи лет тайно жила на Земле. Новая угроза заставляет их снова собраться вместе."
+    },
+    {
+      "id": "spider-man-no-way-home",
+      "title": "Человек-паук: Нет пути домой",
+      "title_en": "Spider-Man: No Way Home",
+      "year": 2021,
+      "release": "2021-12-15",
+      "chrono": 27,
+      "imdb": "tt10872600",
+      "kp": 1309570,
+      "letterboxd": "spider-man-no-way-home",
+      "ratings": {
+        "imdb": 8.1,
+        "kp": 8.0,
+        "letterboxd": 3.87
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/6/0/7/8/7/560787-spider-man-no-way-home-0-600-0-900-crop.jpg?v=a336d4f40c",
+      "runtime": 148,
+      "synopsis": "Личность Человека-паука раскрыта. Питер просит Доктора Стрэнджа помочь, но заклинание идёт не так и открывает мультивселенную."
+    },
+    {
+      "id": "doctor-strange-2",
+      "title": "Доктор Стрэндж: В мультивселенной безумия",
+      "title_en": "Doctor Strange in the Multiverse of Madness",
+      "year": 2022,
+      "release": "2022-05-04",
+      "chrono": 28,
+      "imdb": "tt9419884",
+      "kp": 1219909,
+      "letterboxd": "doctor-strange-in-the-multiverse-of-madness",
+      "ratings": {
+        "imdb": 6.8,
+        "kp": 6.5,
+        "letterboxd": 2.98
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/3/8/5/5/1/1/385511-doctor-strange-in-the-multiverse-of-madness-0-600-0-900-crop.jpg?v=009a8981af",
+      "runtime": 126,
+      "synopsis": "Доктор Стрэндж защищает девушку, способную путешествовать между вселенными, и сталкивается с опасностями мультивселенной."
+    },
+    {
+      "id": "thor-4",
+      "title": "Тор: Любовь и гром",
+      "title_en": "Thor: Love and Thunder",
+      "year": 2022,
+      "release": "2022-07-08",
+      "chrono": 30,
+      "imdb": "tt10648342",
+      "kp": 1282688,
+      "letterboxd": "thor-love-and-thunder",
+      "ratings": {
+        "imdb": 6.1,
+        "kp": 6.0,
+        "letterboxd": 2.31
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/4/3/0/0/2/543002-thor-love-and-thunder-0-600-0-900-crop.jpg?v=bc6277fe76",
+      "runtime": 119,
+      "synopsis": "Тор ищет себя, но на его пути встаёт Горр — Убийца богов. Неожиданно на помощь приходит Джейн Фостер с молотом Мьёльниром."
+    },
+    {
+      "id": "black-panther-2",
+      "title": "Чёрная пантера: Ваканда навеки",
+      "title_en": "Black Panther: Wakanda Forever",
+      "year": 2022,
+      "release": "2022-11-09",
+      "chrono": 29,
+      "imdb": "tt9114286",
+      "kp": 1199773,
+      "letterboxd": "black-panther-wakanda-forever",
+      "ratings": {
+        "imdb": 6.6,
+        "kp": 6.2,
+        "letterboxd": 3.26
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/3/5/4/6/0/435460-black-panther-wakanda-forever-0-600-0-900-crop.jpg?v=27db1e3d45",
+      "runtime": 162,
+      "synopsis": "Ваканда скорбит о своём короле и защищает себя от мировых держав, а из глубин океана появляется подводное царство Талокан."
+    },
+    {
+      "id": "ant-man-3",
+      "title": "Человек-муравей и Оса: Квантомания",
+      "title_en": "Ant-Man and the Wasp: Quantumania",
+      "year": 2023,
+      "release": "2023-02-15",
+      "chrono": 31,
+      "imdb": "tt10954600",
+      "kp": 1318868,
+      "letterboxd": "ant-man-and-the-wasp-quantumania",
+      "ratings": {
+        "imdb": 6.0,
+        "kp": 6.0,
+        "letterboxd": 2.13
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/6/6/2/3/7/566237-ant-man-and-the-wasp-quantumania-0-600-0-900-crop.jpg?v=27ced3fac4",
+      "runtime": 125,
+      "synopsis": "Скотт Лэнг, Хоуп и их семья проваливаются в квантовый мир и встречают Канга Завоевателя."
+    },
+    {
+      "id": "guardians-3",
+      "title": "Стражи Галактики. Часть 3",
+      "title_en": "Guardians of the Galaxy Vol. 3",
+      "year": 2023,
+      "release": "2023-05-03",
+      "chrono": 32,
+      "imdb": "tt6791350",
+      "kp": 1044280,
+      "letterboxd": "guardians-of-the-galaxy-vol-3",
+      "ratings": {
+        "imdb": 7.9,
+        "kp": 8.1,
+        "letterboxd": 4.0
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/3/7/9/7/1/1/379711-guardians-of-the-galaxy-volume-3-0-600-0-900-crop.jpg?v=bd023e472c",
+      "runtime": 150,
+      "synopsis": "Стражи пытаются спасти Ракету, и им приходится узнать правду о его прошлом и встретиться с его создателем."
+    },
+    {
+      "id": "the-marvels",
+      "title": "Марвелы",
+      "title_en": "The Marvels",
+      "year": 2023,
+      "release": "2023-11-08",
+      "chrono": 33,
+      "imdb": "tt10676048",
+      "kp": 1287544,
+      "letterboxd": "the-marvels",
+      "ratings": {
+        "imdb": 5.4,
+        "kp": 5.2,
+        "letterboxd": 2.39
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/3/6/9/7/0/536970-the-marvels-0-600-0-900-crop.jpg?v=d084ca416c",
+      "runtime": 105,
+      "synopsis": "Силы Кэрол Дэнверс, Моники Рамбо и Камалы Хан запутываются так, что при каждом использовании героини меняются местами. Им приходится работать вместе."
+    },
+    {
+      "id": "deadpool-wolverine",
+      "title": "Дэдпул и Росомаха",
+      "title_en": "Deadpool & Wolverine",
+      "year": 2024,
+      "release": "2024-07-24",
+      "chrono": 34,
+      "imdb": "tt6263850",
+      "kp": 1008444,
+      "letterboxd": "deadpool-wolverine",
+      "ratings": {
+        "imdb": 7.5,
+        "kp": 7.4,
+        "letterboxd": 3.46
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/4/6/2/8/7/0/462870-deadpool-wolverine-0-600-0-900-crop.jpg?v=1aa778d2c6",
+      "runtime": 128,
+      "synopsis": "Управление временными изменениями втягивает Дэдпула в судьбу мультивселенной. Ему нужен Росомаха, но не самый лучший его вариант."
+    },
+    {
+      "id": "captain-america-4",
+      "title": "Капитан Америка: Новый мир",
+      "title_en": "Captain America: Brave New World",
+      "year": 2025,
+      "release": "2025-02-12",
+      "chrono": 35,
+      "imdb": "tt14513804",
+      "kp": 4443920,
+      "letterboxd": "captain-america-brave-new-world",
+      "ratings": {
+        "imdb": 5.6,
+        "kp": 5.3,
+        "letterboxd": 2.4
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/7/3/8/2/9/2/738292-captain-america-brave-new-world-0-600-0-900-crop.jpg?v=97dff5b720",
+      "runtime": 119,
+      "synopsis": "Сэм Уилсон впервые выступает Капитаном Америкой и оказывается в центре международного заговора, связанного с новым президентом Таддеусом Россом."
+    },
+    {
+      "id": "thunderbolts",
+      "title": "Громовержцы*",
+      "title_en": "Thunderbolts*",
+      "year": 2025,
+      "release": "2025-05-01",
+      "chrono": 36,
+      "imdb": "tt20969586",
+      "kp": 5001443,
+      "letterboxd": "thunderbolts",
+      "ratings": {
+        "imdb": 7.1,
+        "kp": 6.8,
+        "letterboxd": 3.55
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/8/8/7/6/5/3/887653-thunderbolts-0-600-0-900-crop.jpg?v=80380bc773",
+      "runtime": 127,
+      "synopsis": "Команда антигероев — Елена Белова, Призрак, Красный страж и другие — оказывается в смертельной ловушке и вынуждена работать вместе."
+    },
+    {
+      "id": "fantastic-four",
+      "title": "Фантастическая четвёрка: Первые шаги",
+      "title_en": "The Fantastic Four: First Steps",
+      "year": 2025,
+      "release": "2025-07-24",
+      "chrono": 38,
+      "imdb": "tt10676052",
+      "kp": 1287545,
+      "letterboxd": "the-fantastic-four-first-steps",
+      "ratings": {
+        "imdb": 6.8,
+        "kp": 6.3,
+        "letterboxd": 3.32
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/5/4/3/9/6/7/543967-the-fantastic-four-first-steps-0-600-0-900-crop.jpg?v=ab7c919b04",
+      "runtime": 115,
+      "synopsis": "Ретрофутуристичный мир 1960-х. Первая семья супергероев защищает Землю от Галактуса, пожирателя миров, и его вестницы Серебряной Сёрфер."
+    },
+    {
+      "id": "spider-man-brand-new-day",
+      "title": "Человек-паук: Новый день",
+      "title_en": "Spider-Man: Brand New Day",
+      "year": 2026,
+      "release": "2026-07-29",
+      "chrono": 37,
+      "imdb": "tt22084616",
+      "kp": 5494049,
+      "letterboxd": "spider-man-brand-new-day",
+      "ratings": {
+        "imdb": 7.8,
+        "kp": 7.9,
+        "letterboxd": 4.01
+      },
+      "poster": "https://a.ltrbxd.com/resized/film-poster/8/7/2/8/7/1/872871-spider-man-brand-new-day-0-600-0-900-crop.jpg?v=ebe6beb4fc",
+      "runtime": 145,
+      "synopsis": "Мир забыл Питера Паркера. Он борется с преступностью как Человек-паук на полную ставку, но в нём начинаются перемены, которыми он может не суметь управлять."
+    },
+    {
+      "id": "avengers-doomsday",
+      "title": "Мстители: Судный день",
+      "title_en": "Avengers: Doomsday",
+      "year": 2026,
+      "release": "2026-12-16",
+      "chrono": 39,
+      "imdb": "tt21357150",
+      "kp": 5060245,
+      "letterboxd": "avengers-doomsday",
+      "ratings": {},
+      "poster": "https://a.ltrbxd.com/resized/film-poster/9/0/3/8/8/9/903889-avengers-doomsday-0-600-0-900-crop.jpg?v=200498b411",
+      "runtime": 152,
+      "synopsis": "Герои из трёх разных вселенных оказываются на пути столкновения перед лицом экзистенциальной угрозы, какой они ещё не видели."
+    }
+  ]
+}
