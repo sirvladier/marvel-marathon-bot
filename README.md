@@ -49,7 +49,7 @@ IMDb · Letterboxd · Кинопоиск
 
 ## Настройка
 
-1. Создай бота у [@BotFather](https://t.me/BotFather) (`/newbot`). Чтобы бот видел кнопки меню в группе, это не нужно, но команды работают в любом случае.
+1. Создай бота у [@BotFather](https://t.me/BotFather) командой `/newbot`.
 2. Сохрани токен в `.env` и в секрет GitHub одной командой:
    ```bash
    python3 -m bot --setup
