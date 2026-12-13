@@ -19,6 +19,8 @@ class State:
     watched: dict[str, str] = field(default_factory=dict)  # id -> дата просмотра
     skipped: list[str] = field(default_factory=list)
     order: str = "release"
+    votes: dict[str, dict[str, int]] = field(default_factory=dict)  # id фильма -> {имя: оценка}
+    polls: dict[str, str] = field(default_factory=dict)  # poll_id -> id фильма
 
     @classmethod
     def load(cls, path: str | Path) -> "State":
@@ -31,11 +33,14 @@ class State:
             watched=dict(raw.get("watched") or {}),
             skipped=list(raw.get("skipped") or []),
             order=order if order in ORDERS else "release",
+            votes={k: dict(v) for k, v in (raw.get("votes") or {}).items()},
+            polls=dict(raw.get("polls") or {}),
         )
 
     def save(self, path: str | Path) -> None:
         path = Path(path)
-        data = {"order": self.order, "watched": self.watched, "skipped": self.skipped}
+        data = {"order": self.order, "watched": self.watched, "skipped": self.skipped,
+                "votes": self.votes, "polls": self.polls}
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(path)
@@ -63,6 +68,24 @@ class State:
             return False
         self.skipped.append(film_id)
         return True
+
+    def vote(self, poll_id: str, voter: str, score: int | None) -> str | None:
+        """Записывает оценку из опроса. score=None — голос отозван. Возвращает id фильма."""
+        film_id = self.polls.get(poll_id)
+        if not film_id:
+            return None
+        film_votes = self.votes.setdefault(film_id, {})
+        if score is None:
+            film_votes.pop(voter, None)
+        else:
+            film_votes[voter] = score
+        if not film_votes:
+            del self.votes[film_id]
+        return film_id
+
+    def our_score(self, film_id: str) -> float | None:
+        scores = list((self.votes.get(film_id) or {}).values())
+        return sum(scores) / len(scores) if scores else None
 
     def last_watched(self) -> str | None:
         if not self.watched:
@@ -211,7 +234,9 @@ def list_text(films: list[dict], state: State, today: date) -> str:
         title = escape(film["title"])
         if nxt and film["id"] == nxt["id"]:
             title = f"<b>{title}</b>"
-        lines.append(f"{icon} {i}. {title} ({film['year']})")
+        score = state.our_score(film["id"])
+        suffix = f" — {_num(score)}/10" if score is not None else ""
+        lines.append(f"{icon} {i}. {title} ({film['year']}){suffix}")
     lines += ["", "✅ посмотрели · ▶️ следующий · ⏭ пропустили · 🔜 ещё не вышел",
               "Нажми на фильм ниже, чтобы поставить или снять отметку."]
     return "\n".join(lines)
@@ -250,6 +275,15 @@ def stats_text(films: list[dict], state: State, today: date) -> str:
         ]
         if worst["id"] != best["id"]:
             lines.append(f"🥲 Худший по IMDb: {escape(worst['title'])} ({_num(worst['ratings']['imdb'])})")
+    ours = [(f, state.our_score(f["id"])) for f in seen if state.our_score(f["id"]) is not None]
+    if ours:
+        avg_ours = sum(score for _, score in ours) / len(ours)
+        top = max(ours, key=lambda item: item[1])
+        lines += ["", f"🗳 Наша средняя оценка: {_num(avg_ours)}/10",
+                  f"❤️ Наш любимый: {escape(top[0]['title'])} ({_num(top[1])})"]
+        if len(ours) > 1:
+            low = min(ours, key=lambda item: item[1])
+            lines.append(f"💤 Меньше всего зашёл: {escape(low[0]['title'])} ({_num(low[1])})")
     last = state.last_watched()
     film = find(films, last) if last else None
     if film:

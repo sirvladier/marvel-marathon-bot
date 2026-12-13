@@ -90,6 +90,23 @@ class ParsersTest(unittest.TestCase):
         self.assertEqual(parse_letterboxd(html), {"letterboxd": 3.83, "poster": "https://x/p.jpg", "runtime": 126})
 
 
+class VotesTest(unittest.TestCase):
+    def test_poll_votes_feed_stats(self):
+        films = m.load_films(FILMS_PATH)
+        state = m.State(watched={"iron-man": "2026-12-13", "incredible-hulk": "2026-12-12"},
+                        polls={"p1": "iron-man", "p2": "incredible-hulk"})
+        self.assertEqual(state.vote("p1", "Влад", 9), "iron-man")
+        state.vote("p1", "Аня", 8)
+        state.vote("p2", "Влад", 6)
+        self.assertIsNone(state.vote("unknown", "Влад", 5))
+        self.assertEqual(state.our_score("iron-man"), 8.5)
+        stats = m.stats_text(films, state, TODAY)
+        self.assertIn("Наш любимый: Железный человек (8,5)", stats)
+        self.assertIn("— 8,5/10", m.list_text(films, state, TODAY))
+        state.vote("p2", "Влад", None)
+        self.assertIsNone(state.our_score("incredible-hulk"))
+
+
 class FakeBot(Bot):
     def __init__(self, tmp: Path):
         state = tmp / "state.json"
@@ -102,6 +119,8 @@ class FakeBot(Bot):
 
     def api(self, method, **params):
         self.calls.append((method, params))
+        if method == "sendPoll":
+            return {"poll": {"id": "poll-1"}}
         return {}
 
 
@@ -115,8 +134,12 @@ class BotFlowTest(unittest.TestCase):
             }})
             self.assertIn("iron-man", bot.state().watched)
             methods = [c[0] for c in bot.calls]
-            self.assertEqual(methods, ["editMessageCaption", "answerCallbackQuery", "sendPhoto"])
+            self.assertEqual(methods, ["editMessageCaption", "answerCallbackQuery", "sendPoll", "sendPhoto"])
+            self.assertEqual(len(bot.calls[2][1]["options"]), 10)
             self.assertIn("Железный человек 2", bot.calls[-1][1]["caption"])
+            bot.handle_update({"poll_answer": {"poll_id": "poll-1", "user": {"id": 1, "first_name": "Влад"},
+                                               "option_ids": [9]}})
+            self.assertEqual(bot.state().votes, {"iron-man": {"Влад": 10}})
 
     def test_list_toggle_and_foreign_chat(self):
         with tempfile.TemporaryDirectory() as tmp:

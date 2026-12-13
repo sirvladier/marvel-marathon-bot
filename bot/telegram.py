@@ -124,7 +124,10 @@ def get_updates(
     offset: int | None = None,
     timeout: int = 20,
 ) -> list[dict]:
-    payload = {"timeout": str(timeout)}
+    payload = {
+        "timeout": str(timeout),
+        "allowed_updates": json.dumps(["message", "callback_query", "poll_answer"]),
+    }
     if offset is not None:
         payload["offset"] = str(offset)
     return _call_with_retry(

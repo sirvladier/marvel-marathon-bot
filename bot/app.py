@@ -146,7 +146,36 @@ class Bot:
 
     # ---------- обработка ----------
 
+    def send_rating_poll(self, chat_id: int, film: dict) -> None:
+        try:
+            result = self.api(
+                "sendPoll", chat_id=chat_id,
+                question=f"Ваша оценка: «{film['title']}»?",
+                options=[{"text": str(i)} for i in range(1, 11)],
+                is_anonymous=False,
+            )
+        except TelegramError as exc:
+            print(f"Опрос не отправился: {exc}", flush=True)
+            return
+        poll_id = ((result or {}).get("poll") or {}).get("id")
+        if poll_id:
+            state = self.state()
+            state.polls[poll_id] = film["id"]
+            self.save(state, f"Опрос: {film['title']}")
+
+    def handle_poll_answer(self, answer: dict) -> None:
+        user = answer.get("user") or {}
+        voter = user.get("first_name") or user.get("username") or str(user.get("id"))
+        options = answer.get("option_ids") or []
+        state = self.state()
+        film_id = state.vote(answer.get("poll_id", ""), voter, options[0] + 1 if options else None)
+        if film_id:
+            self.save(state, f"Оценка {film_id}: {voter}")
+
     def handle_update(self, update: dict) -> None:
+        if "poll_answer" in update:
+            self.handle_poll_answer(update["poll_answer"])
+            return
         if "callback_query" in update:
             self.handle_callback(update["callback_query"])
             return
@@ -216,6 +245,7 @@ class Bot:
                     notice = f"✅ {film['title']} — посмотрели!"
                     self.close_card(message, f"✅ Посмотрели {self.today().strftime('%d.%m.%Y')}")
                     self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
+                    self.send_rating_poll(chat_id, film)
                     self.send_next(chat_id)
                     return
                 notice = "Уже отмечен"
