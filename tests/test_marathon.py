@@ -139,7 +139,22 @@ class BotFlowTest(unittest.TestCase):
             self.assertIn("Железный человек 2", bot.calls[-1][1]["caption"])
             bot.handle_update({"poll_answer": {"poll_id": "poll-1", "user": {"id": 1, "first_name": "Влад"},
                                                "option_ids": [9]}})
-            self.assertEqual(bot.state().votes, {"iron-man": {"Влад": 10}})
+            bot.handle_update({"poll_answer": {"poll_id": "poll-1", "user": {"id": 2, "first_name": "Влад"},
+                                               "option_ids": [7]}})
+            self.assertEqual(bot.state().our_score("iron-man"), 9)
+
+    def test_list_mark_sends_poll_and_next(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            bot.handle_update({"callback_query": {
+                "id": "q", "data": "t:iron-man:0",
+                "message": {"chat": {"id": 100}, "message_id": 6, "text": "list"},
+            }})
+            self.assertIn("iron-man", bot.state().watched)
+            self.assertEqual([method for method, _ in bot.calls],
+                             ["editMessageText", "answerCallbackQuery", "sendPoll", "sendPhoto"])
+            self.assertEqual([o["text"] for o in bot.calls[2][1]["options"]],
+                             [str(i) for i in range(1, 11)])
 
     def test_list_toggle_and_foreign_chat(self):
         with tempfile.TemporaryDirectory() as tmp:

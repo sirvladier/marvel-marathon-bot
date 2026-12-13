@@ -19,7 +19,7 @@ class State:
     watched: dict[str, str] = field(default_factory=dict)  # id -> дата просмотра
     skipped: list[str] = field(default_factory=list)
     order: str = "release"
-    votes: dict[str, dict[str, int]] = field(default_factory=dict)  # id фильма -> {имя: оценка}
+    votes: dict[str, dict[str, int]] = field(default_factory=dict)  # id фильма -> {id голосующего: оценка}
     polls: dict[str, str] = field(default_factory=dict)  # poll_id -> id фильма
 
     @classmethod

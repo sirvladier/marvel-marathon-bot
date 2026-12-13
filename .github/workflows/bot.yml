@@ -26,6 +26,8 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       - uses: actions/setup-python@v5
         with:
@@ -42,4 +44,5 @@ jobs:
           CHAT_ID: ${{ secrets.CHAT_ID }}
           TIMEZONE: ${{ vars.TIMEZONE || 'Europe/Moscow' }}
           GIT_PERSIST: "true"
-        run: python -m bot --max-minutes "${{ inputs.minutes || '330' }}"
+          SESSION_MINUTES: ${{ inputs.minutes || '330' }}
+        run: python -m bot --max-minutes "$SESSION_MINUTES"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -83,7 +84,7 @@ class Bot:
         return {"inline_keyboard": [
             [{"text": "✅ Посмотрели", "callback_data": f"w:{film['id']}"}],
             [{"text": "⏭ Пропустить", "callback_data": f"s:{film['id']}"},
-             {"text": "📋 Список", "callback_data": "l:0"}],
+             {"text": "📋 Список", "callback_data": "list"}],
         ]}
 
     def send_card(self, chat_id: int, film: dict, header: str = "🍿 Смотрим дальше") -> None:
@@ -165,12 +166,15 @@ class Bot:
 
     def handle_poll_answer(self, answer: dict) -> None:
         user = answer.get("user") or {}
-        voter = user.get("first_name") or user.get("username") or str(user.get("id"))
+        user_id = user.get("id")
+        if user_id is None:
+            return
+        voter = hmac.new(self.token.encode(), str(user_id).encode(), "sha256").hexdigest()
         options = answer.get("option_ids") or []
         state = self.state()
         film_id = state.vote(answer.get("poll_id", ""), voter, options[0] + 1 if options else None)
         if film_id:
-            self.save(state, f"Оценка {film_id}: {voter}")
+            self.save(state, f"Оценка: {film_id}")
 
     def handle_update(self, update: dict) -> None:
         if "poll_answer" in update:
@@ -270,6 +274,13 @@ class Bot:
                     notice = f"✅ {film['title']} — посмотрели"
                 self.save(state, notice.split(" ", 1)[1])
                 self.refresh_list(message, int(page or 0))
+                if film_id in state.watched:
+                    self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
+                    self.send_rating_poll(chat_id, film)
+                    self.send_next(chat_id)
+                    return
+        elif kind == "list" or (kind == "l" and "photo" in message):
+            self.send_list(chat_id)
         elif kind == "l":
             self.refresh_list(message, int(rest or 0))
 
