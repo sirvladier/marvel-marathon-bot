@@ -1,7 +1,8 @@
 {
   "order": "release",
   "watched": {
-    "avengers": "2026-12-13"
+    "avengers": "2026-12-13",
+    "captain-america": "2026-12-13"
   },
   "skipped": [],
   "votes": {},
