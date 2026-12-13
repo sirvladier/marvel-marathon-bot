@@ -34,11 +34,11 @@ MENU = {
 HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
     "Я подсказываю, какой фильм смотреть следующим, и запоминаю, что вы уже посмотрели.\n\n"
-    "В группе команды доступны администраторам и операторам марафона.\n"
+    "Управление марафоном доступно владельцу бота. В опросах могут голосовать все.\n"
     "🎬 /next — следующий фильм: постер, оценки, синопсис\n"
     "📋 /list — весь список\n"
     "📊 /stats — прогресс и статистика\n"
-    "Администраторы и операторы могут менять отметки через /list и /undo, пропускать фильмы "
+    "Владелец может менять отметки через /list и /undo, пропускать фильмы "
     "и переключать порядок через /order.\n\n"
     "Посмотрели фильм — жми «✅ Посмотрели» под карточкой, и я сразу пришлю следующий."
 )
@@ -64,7 +64,6 @@ class Bot:
         self.operator_ids = frozenset(operator_ids or ())
         self.username = ""
         self.last_action: dict[tuple[int, str], float] = {}
-        self.admins: dict[int, tuple[float, set[int]]] = {}
 
     def allow_action(self, chat_id: int, category: str, interval: int) -> bool:
         key = (chat_id, category)
@@ -74,22 +73,6 @@ class Bot:
             return False
         self.last_action[key] = now
         return True
-
-    def can_manage(self, chat: dict, user: dict) -> bool:
-        chat_id = chat["id"]
-        if chat.get("type") == "private" or user.get("id") in self.operator_ids:
-            return True
-        now = time.monotonic()
-        expires, user_ids = self.admins.get(chat_id, (0.0, set()))
-        if now >= expires:
-            try:
-                members = self.api("getChatAdministrators", chat_id=chat_id)
-                user_ids = {member["user"]["id"] for member in members}
-                expires = now + 60
-            except TelegramError:
-                user_ids, expires = set(), now + 10
-            self.admins[chat_id] = (expires, user_ids)
-        return user.get("id") in user_ids
 
     # ---------- данные ----------
 
@@ -229,16 +212,13 @@ class Bot:
         message = update.get("message") or {}
         chat_id = (message.get("chat") or {}).get("id")
         text = (message.get("text") or "").strip()
-        if chat_id not in self.chat_ids or not text:
+        if chat_id not in self.chat_ids or not text or (message.get("from") or {}).get("id") not in self.operator_ids:
             return
         command, _, target = text.split()[0].lower().partition("@")
         if target and target != self.username:
             return
         command = MENU_COMMANDS.get(text, command)
         if command not in ("/start", "/help", "/next", "/list", "/stats", "/undo", "/order"):
-            return
-        anonymous_admin = (message.get("sender_chat") or {}).get("id") == chat_id
-        if not anonymous_admin and not self.can_manage(message["chat"], message.get("from") or {}):
             return
         if command in ("/undo", "/order"):
             if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
@@ -284,14 +264,14 @@ class Bot:
         if chat_id not in self.chat_ids:
             self.api("answerCallbackQuery", callback_query_id=query["id"])
             return
+        if (query.get("from") or {}).get("id") not in self.operator_ids:
+            self.api("answerCallbackQuery", callback_query_id=query["id"],
+                     text="Управление марафоном доступно владельцу бота.")
+            return
         films = self.films()
         notice = None
         kind, _, rest = data.partition(":")
         if kind in ("w", "s", "t"):
-            if kind in ("s", "t") and not self.can_manage(message["chat"], query.get("from") or {}):
-                self.api("answerCallbackQuery", callback_query_id=query["id"],
-                         text="Эта кнопка доступна администраторам и операторам марафона.")
-                return
             if kind in ("w", "s"):
                 current = m.next_film(films, self.state(), self.today())
                 if not current or current["id"] != rest:
