@@ -4,7 +4,11 @@
     "captain-america": "2026-12-13"
   },
   "skipped": [],
-  "votes": {},
+  "votes": {
+    "avengers": {
+      "7ca08a6699fa51ef4ff932dd55fc4a255699e546291722c50783b0d2d9c7551c": 3
+    }
+  },
   "polls": {
     "5258106689856477990": "avengers",
     "5258106689856477991": "thor",
