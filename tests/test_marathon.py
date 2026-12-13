@@ -170,7 +170,9 @@ class BotFlowTest(unittest.TestCase):
             bot.calls.clear()
             bot.handle_update({"message": {"chat": {"id": 999}, "text": "/next"}})
             self.assertEqual(bot.calls, [])
-            bot.handle_update({"message": {"chat": {"id": 100}, "text": "📊 Прогресс"}})
+            bot.handle_update({"message": {
+                "chat": {"id": 100}, "from": {"id": 1}, "text": "📊 Прогресс",
+            }})
             self.assertEqual(bot.calls[0][0], "sendMessage")
 
     def test_command_flood_is_limited_for_the_whole_chat(self):
@@ -181,8 +183,17 @@ class BotFlowTest(unittest.TestCase):
                     bot.handle_update({"message": {
                         "chat": {"id": 100}, "from": {"id": user_id}, "text": command,
                     }})
-            self.assertEqual([method for method, _ in bot.calls], ["sendMessage"])
-            self.assertIn("Марафон Marvel", bot.calls[0][1]["text"])
+            self.assertEqual([method for method, _ in bot.calls], ["getChatAdministrators", "sendMessage"])
+            self.assertIn("Марафон Marvel", bot.calls[1][1]["text"])
+
+    def test_group_member_commands_get_no_reply(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            for command in ("/start@marvel_bot", "📊 Прогресс", "/next", "/list", "/undo", "/order"):
+                bot.handle_update({"message": {
+                    "chat": {"id": 100, "type": "supergroup"}, "from": {"id": 2}, "text": command,
+                }})
+            self.assertEqual([method for method, _ in bot.calls], ["getChatAdministrators"])
 
     def test_member_cannot_change_arbitrary_or_stale_film(self):
         with tempfile.TemporaryDirectory() as tmp:

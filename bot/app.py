@@ -34,6 +34,7 @@ MENU = {
 HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
     "Я подсказываю, какой фильм смотреть следующим, и запоминаю, что вы уже посмотрели.\n\n"
+    "В группе команды доступны администраторам.\n"
     "🎬 /next — следующий фильм: постер, оценки, синопсис\n"
     "📋 /list — весь список\n"
     "📊 /stats — прогресс и статистика\n"
@@ -230,14 +231,14 @@ class Bot:
         if target and target != self.username:
             return
         command = MENU_COMMANDS.get(text, command)
+        if command not in ("/start", "/help", "/next", "/list", "/stats", "/undo", "/order"):
+            return
+        anonymous_admin = (message.get("sender_chat") or {}).get("id") == chat_id
+        if not anonymous_admin and not self.can_manage(message["chat"], message.get("from") or {}):
+            return
         if command in ("/undo", "/order"):
-            anonymous_admin = (message.get("sender_chat") or {}).get("id") == chat_id
-            if not anonymous_admin and not self.can_manage(message["chat"], message.get("from") or {}):
-                return
             if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
                 return
-        elif command not in ("/start", "/help", "/next", "/list", "/stats"):
-            return
         elif not self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
             return
         if command in ("/start", "/help"):
