@@ -111,9 +111,11 @@ class Bot:
         return call(self.token, method, **params)
 
     def send(self, chat_id: int, text: str, markup: dict | None = None):
+        if markup is None:
+            markup = {"remove_keyboard": True} if chat_id < 0 else MENU
         return self.api(
             "sendMessage", chat_id=chat_id, text=text, parse_mode="HTML",
-            reply_markup=markup or MENU, link_preview_options={"is_disabled": True},
+            reply_markup=markup, link_preview_options={"is_disabled": True},
         )
 
     @staticmethod
