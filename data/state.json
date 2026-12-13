@@ -1,6 +1,8 @@
 {
   "order": "release",
-  "watched": {},
+  "watched": {
+    "avengers": "2026-12-13"
+  },
   "skipped": [],
   "votes": {},
   "polls": {}
