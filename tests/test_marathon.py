@@ -108,10 +108,10 @@ class VotesTest(unittest.TestCase):
 
 
 class FakeBot(Bot):
-    def __init__(self, tmp: Path):
+    def __init__(self, tmp: Path, operator_ids: set[int] | None = None):
         state = tmp / "state.json"
         m.State(watched={"incredible-hulk": "2026-12-13"}).save(state)
-        super().__init__("1:x", {100}, FILMS_PATH, state)
+        super().__init__("1:x", {100}, FILMS_PATH, state, operator_ids=operator_ids)
         self.calls = []
         self.username = "marvel_bot"
 
@@ -194,6 +194,19 @@ class BotFlowTest(unittest.TestCase):
                     "chat": {"id": 100, "type": "supergroup"}, "from": {"id": 2}, "text": command,
                 }})
             self.assertEqual([method for method, _ in bot.calls], ["getChatAdministrators"])
+
+    def test_operator_can_use_commands_and_manage_progress_without_admin_role(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp), operator_ids={2})
+            chat = {"id": 100, "type": "supergroup"}
+            bot.handle_update({"message": {"chat": chat, "from": {"id": 2}, "text": "/stats"}})
+            self.assertIn("Прогресс марафона", bot.calls[0][1]["text"])
+            bot.handle_update({"callback_query": {
+                "id": "q", "data": "t:thor:0", "from": {"id": 2},
+                "message": {"chat": chat, "message_id": 6, "text": "list"},
+            }})
+            self.assertIn("thor", bot.state().watched)
+            self.assertNotIn("getChatAdministrators", [method for method, _ in bot.calls])
 
     def test_member_cannot_change_arbitrary_or_stale_film(self):
         with tempfile.TemporaryDirectory() as tmp:

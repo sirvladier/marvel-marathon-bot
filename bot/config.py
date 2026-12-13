@@ -56,5 +56,12 @@ def get_chat_ids() -> set[int]:
         raise ConfigError(f"CHAT_ID должен быть числом или числами через запятую: {raw}") from exc
 
 
+def get_operator_ids() -> set[int]:
+    values = [value.strip() for value in env("OPERATOR_IDS").split(",") if value.strip()]
+    if any(not value.isascii() or not value.isdecimal() or int(value) == 0 for value in values):
+        raise ConfigError("OPERATOR_IDS должен содержать положительные Telegram ID через запятую")
+    return {int(value) for value in values}
+
+
 def flag(name: str) -> bool:
     return env(name).lower() in ("1", "true", "yes", "on")

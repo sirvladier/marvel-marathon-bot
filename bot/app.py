@@ -34,11 +34,11 @@ MENU = {
 HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
     "Я подсказываю, какой фильм смотреть следующим, и запоминаю, что вы уже посмотрели.\n\n"
-    "В группе команды доступны администраторам.\n"
+    "В группе команды доступны администраторам и операторам марафона.\n"
     "🎬 /next — следующий фильм: постер, оценки, синопсис\n"
     "📋 /list — весь список\n"
     "📊 /stats — прогресс и статистика\n"
-    "Администраторы могут менять отметки через /list и /undo, пропускать фильмы "
+    "Администраторы и операторы могут менять отметки через /list и /undo, пропускать фильмы "
     "и переключать порядок через /order.\n\n"
     "Посмотрели фильм — жми «✅ Посмотрели» под карточкой, и я сразу пришлю следующий."
 )
@@ -53,6 +53,7 @@ class Bot:
         state_path: Path,
         tz: str = "Europe/Moscow",
         git_persist: bool = False,
+        operator_ids: set[int] | None = None,
     ):
         self.token = token
         self.chat_ids = chat_ids
@@ -60,6 +61,7 @@ class Bot:
         self.state_path = state_path
         self.tz = ZoneInfo(tz)
         self.git_persist = git_persist
+        self.operator_ids = frozenset(operator_ids or ())
         self.username = ""
         self.last_action: dict[tuple[int, str], float] = {}
         self.admins: dict[int, tuple[float, set[int]]] = {}
@@ -75,7 +77,7 @@ class Bot:
 
     def can_manage(self, chat: dict, user: dict) -> bool:
         chat_id = chat["id"]
-        if chat.get("type") == "private":
+        if chat.get("type") == "private" or user.get("id") in self.operator_ids:
             return True
         now = time.monotonic()
         expires, user_ids = self.admins.get(chat_id, (0.0, set()))
@@ -288,7 +290,7 @@ class Bot:
         if kind in ("w", "s", "t"):
             if kind in ("s", "t") and not self.can_manage(message["chat"], query.get("from") or {}):
                 self.api("answerCallbackQuery", callback_query_id=query["id"],
-                         text="Эта кнопка доступна администраторам.")
+                         text="Эта кнопка доступна администраторам и операторам марафона.")
                 return
             if kind in ("w", "s"):
                 current = m.next_film(films, self.state(), self.today())

@@ -7,7 +7,10 @@ import sys
 from datetime import date
 
 from . import marathon as m
-from .config import FILMS_PATH, ROOT, STATE_PATH, ConfigError, env, flag, get_chat_ids, get_token, load_dotenv
+from .config import (
+    FILMS_PATH, ROOT, STATE_PATH, ConfigError, env, flag, get_chat_ids, get_operator_ids,
+    get_token, load_dotenv,
+)
 
 
 def setup() -> int:
@@ -65,7 +68,8 @@ def main(argv: list[str] | None = None) -> int:
             return find_chat(token)
         from .app import Bot
         bot = Bot(token, get_chat_ids(), FILMS_PATH, STATE_PATH,
-                  tz=env("TIMEZONE", "Europe/Moscow"), git_persist=flag("GIT_PERSIST"))
+                  tz=env("TIMEZONE", "Europe/Moscow"), git_persist=flag("GIT_PERSIST"),
+                  operator_ids=get_operator_ids())
         if args.drop_pending_updates:
             bot.api("deleteWebhook", drop_pending_updates=True)
             print("Очередь Telegram очищена.", flush=True)

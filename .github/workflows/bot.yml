@@ -46,6 +46,7 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
+          OPERATOR_IDS: ${{ secrets.OPERATOR_IDS }}
           TIMEZONE: ${{ vars.TIMEZONE || 'Europe/Moscow' }}
           GIT_PERSIST: "true"
           SESSION_MINUTES: ${{ inputs.minutes || '330' }}
