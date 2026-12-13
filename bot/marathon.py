@@ -49,6 +49,8 @@ class State:
         if film_id in self.watched:
             return False
         self.watched[film_id] = today.isoformat()
+        # Опрос от предыдущей отметки не должен блокировать отправку нового.
+        self.polls = {poll_id: film for poll_id, film in self.polls.items() if film != film_id}
         if film_id in self.skipped:
             self.skipped.remove(film_id)
         return True

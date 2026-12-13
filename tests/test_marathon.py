@@ -129,11 +129,16 @@ class BotFlowTest(unittest.TestCase):
     def test_watched_button_marks_and_sends_next(self):
         with tempfile.TemporaryDirectory() as tmp:
             bot = FakeBot(Path(tmp))
+            state = bot.state()
+            state.polls = {"old-iron-man": "iron-man", "hulk-poll": "incredible-hulk"}
+            state.votes = {"iron-man": {"previous-voter": 9}}
+            state.save(bot.state_path)
             bot.handle_update({"callback_query": {
                 "id": "q", "data": "w:iron-man", "from": {"id": 1},
                 "message": {"chat": {"id": 100}, "message_id": 5, "photo": [{}], "caption": "card"},
             }})
             self.assertIn("iron-man", bot.state().watched)
+            self.assertEqual(bot.state().polls, {"hulk-poll": "incredible-hulk", "poll-1": "iron-man"})
             methods = [c[0] for c in bot.calls]
             self.assertEqual(methods, ["editMessageCaption", "answerCallbackQuery", "sendPoll", "sendPhoto"])
             self.assertEqual(len(bot.calls[2][1]["options"]), 10)
@@ -142,6 +147,7 @@ class BotFlowTest(unittest.TestCase):
                                                "option_ids": [9]}})
             bot.handle_update({"poll_answer": {"poll_id": "poll-1", "user": {"id": 2, "first_name": "Влад"},
                                                "option_ids": [7]}})
+            self.assertEqual(len(bot.state().votes["iron-man"]), 3)
             self.assertEqual(bot.state().our_score("iron-man"), 9)
 
     def test_list_mark_sends_poll_and_next(self):
