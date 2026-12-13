@@ -113,6 +113,7 @@ class FakeBot(Bot):
         m.State(watched={"incredible-hulk": "2026-12-13"}).save(state)
         super().__init__("1:x", {100}, FILMS_PATH, state)
         self.calls = []
+        self.username = "marvel_bot"
 
     def today(self):
         return TODAY
@@ -121,6 +122,8 @@ class FakeBot(Bot):
         self.calls.append((method, params))
         if method == "sendPoll":
             return {"poll": {"id": "poll-1"}}
+        if method == "getChatAdministrators":
+            return [{"user": {"id": 1}}]
         return {}
 
 
@@ -147,20 +150,20 @@ class BotFlowTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bot = FakeBot(Path(tmp))
             bot.handle_update({"callback_query": {
-                "id": "q", "data": "t:iron-man:0",
+                "id": "q", "data": "t:iron-man:0", "from": {"id": 1},
                 "message": {"chat": {"id": 100}, "message_id": 6, "text": "list"},
             }})
             self.assertIn("iron-man", bot.state().watched)
             self.assertEqual([method for method, _ in bot.calls],
-                             ["editMessageText", "answerCallbackQuery", "sendPoll", "sendPhoto"])
-            self.assertEqual([o["text"] for o in bot.calls[2][1]["options"]],
+                             ["getChatAdministrators", "editMessageText", "answerCallbackQuery", "sendPoll", "sendPhoto"])
+            self.assertEqual([o["text"] for o in bot.calls[-2][1]["options"]],
                              [str(i) for i in range(1, 11)])
 
     def test_list_toggle_and_foreign_chat(self):
         with tempfile.TemporaryDirectory() as tmp:
             bot = FakeBot(Path(tmp))
             bot.handle_update({"callback_query": {
-                "id": "q", "data": "t:incredible-hulk:0",
+                "id": "q", "data": "t:incredible-hulk:0", "from": {"id": 1},
                 "message": {"chat": {"id": 100}, "message_id": 6, "text": "list"},
             }})
             self.assertNotIn("incredible-hulk", bot.state().watched)
@@ -169,6 +172,31 @@ class BotFlowTest(unittest.TestCase):
             self.assertEqual(bot.calls, [])
             bot.handle_update({"message": {"chat": {"id": 100}, "text": "📊 Прогресс"}})
             self.assertEqual(bot.calls[0][0], "sendMessage")
+
+    def test_command_flood_is_limited_for_the_whole_chat(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            for user_id in range(10):
+                for command in ("/start@other_bot", "/start@marvel_bot", "📊 Прогресс", "/next"):
+                    bot.handle_update({"message": {
+                        "chat": {"id": 100}, "from": {"id": user_id}, "text": command,
+                    }})
+            self.assertEqual([method for method, _ in bot.calls], ["sendMessage"])
+            self.assertIn("Марафон Marvel", bot.calls[0][1]["text"])
+
+    def test_member_cannot_change_arbitrary_or_stale_film(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            message = {"chat": {"id": 100}, "message_id": 6, "text": "old"}
+            for data in ("t:thor:0", "w:thor", "s:iron-man"):
+                bot.handle_update({"callback_query": {
+                    "id": "q", "data": data, "from": {"id": 2}, "message": message,
+                }})
+            self.assertEqual(list(bot.state().watched), ["incredible-hulk"])
+            self.assertEqual(bot.state().skipped, [])
+            self.assertEqual([method for method, _ in bot.calls],
+                             ["getChatAdministrators", "answerCallbackQuery",
+                              "answerCallbackQuery", "answerCallbackQuery"])
 
 
 if __name__ == "__main__":

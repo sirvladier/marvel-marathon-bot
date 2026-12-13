@@ -12,6 +12,10 @@ on:
       minutes:
         description: "Сколько минут работать"
         default: "330"
+      drop_pending:
+        description: "Очистить очередь Telegram перед запуском"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -45,4 +49,8 @@ jobs:
           TIMEZONE: ${{ vars.TIMEZONE || 'Europe/Moscow' }}
           GIT_PERSIST: "true"
           SESSION_MINUTES: ${{ inputs.minutes || '330' }}
-        run: python -m bot --max-minutes "$SESSION_MINUTES"
+          DROP_PENDING: ${{ inputs.drop_pending || false }}
+        run: |
+          args=(--max-minutes "$SESSION_MINUTES")
+          if [[ "$DROP_PENDING" == "true" ]]; then args+=(--drop-pending-updates); fi
+          python -m bot "${args[@]}"

@@ -238,7 +238,7 @@ def list_text(films: list[dict], state: State, today: date) -> str:
         suffix = f" — {_num(score)}/10" if score is not None else ""
         lines.append(f"{icon} {i}. {title} ({film['year']}){suffix}")
     lines += ["", "✅ посмотрели · ▶️ следующий · ⏭ пропустили · 🔜 ещё не вышел",
-              "Нажми на фильм ниже, чтобы поставить или снять отметку."]
+              "Администраторы могут поставить или снять отметку кнопкой под списком."]
     return "\n".join(lines)
 
 

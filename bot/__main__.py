@@ -41,6 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--update-ratings", action="store_true", help="обновить рейтинги и постеры")
     parser.add_argument("--dry-run", action="store_true", help="показать карточку следующего фильма")
     parser.add_argument("--max-minutes", type=float, help="через сколько минут завершить работу")
+    parser.add_argument("--drop-pending-updates", action="store_true",
+                        help="очистить очередь Telegram перед запуском")
     args = parser.parse_args(argv)
 
     load_dotenv()
@@ -64,6 +66,9 @@ def main(argv: list[str] | None = None) -> int:
         from .app import Bot
         bot = Bot(token, get_chat_ids(), FILMS_PATH, STATE_PATH,
                   tz=env("TIMEZONE", "Europe/Moscow"), git_persist=flag("GIT_PERSIST"))
+        if args.drop_pending_updates:
+            bot.api("deleteWebhook", drop_pending_updates=True)
+            print("Очередь Telegram очищена.", flush=True)
         bot.run(max_seconds=args.max_minutes * 60 if args.max_minutes else None)
         return 0
     except ConfigError as exc:

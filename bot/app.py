@@ -13,6 +13,14 @@ from .persist import commit_and_push
 from .telegram import TelegramError, call, get_updates
 
 PAGE_SIZE = 8
+COMMAND_INTERVAL = 10
+PROGRESS_INTERVAL = 20
+MENU_COMMANDS = {
+    "🎬 Что смотрим": "/next",
+    "📋 Список": "/list",
+    "📊 Прогресс": "/stats",
+    "↩️ Отменить": "/undo",
+}
 
 MENU = {
     "keyboard": [
@@ -27,10 +35,10 @@ HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
     "Я подсказываю, какой фильм смотреть следующим, и запоминаю, что вы уже посмотрели.\n\n"
     "🎬 /next — следующий фильм: постер, оценки, синопсис\n"
-    "📋 /list — весь список, можно отмечать вручную\n"
+    "📋 /list — весь список\n"
     "📊 /stats — прогресс и статистика\n"
-    "↩️ /undo — снять последнюю отметку\n"
-    "🔀 /order — порядок: по выходу или по хронологии\n\n"
+    "Администраторы могут менять отметки через /list и /undo, пропускать фильмы "
+    "и переключать порядок через /order.\n\n"
     "Посмотрели фильм — жми «✅ Посмотрели» под карточкой, и я сразу пришлю следующий."
 )
 
@@ -51,6 +59,34 @@ class Bot:
         self.state_path = state_path
         self.tz = ZoneInfo(tz)
         self.git_persist = git_persist
+        self.username = ""
+        self.last_action: dict[tuple[int, str], float] = {}
+        self.admins: dict[int, tuple[float, set[int]]] = {}
+
+    def allow_action(self, chat_id: int, category: str, interval: int) -> bool:
+        key = (chat_id, category)
+        now = time.monotonic()
+        previous = self.last_action.get(key)
+        if previous is not None and now - previous < interval:
+            return False
+        self.last_action[key] = now
+        return True
+
+    def can_manage(self, chat: dict, user: dict) -> bool:
+        chat_id = chat["id"]
+        if chat.get("type") == "private":
+            return True
+        now = time.monotonic()
+        expires, user_ids = self.admins.get(chat_id, (0.0, set()))
+        if now >= expires:
+            try:
+                members = self.api("getChatAdministrators", chat_id=chat_id)
+                user_ids = {member["user"]["id"] for member in members}
+                expires = now + 60
+            except TelegramError:
+                user_ids, expires = set(), now + 10
+            self.admins[chat_id] = (expires, user_ids)
+        return user.get("id") in user_ids
 
     # ---------- данные ----------
 
@@ -148,6 +184,9 @@ class Bot:
     # ---------- обработка ----------
 
     def send_rating_poll(self, chat_id: int, film: dict) -> None:
+        state = self.state()
+        if film["id"] in state.polls.values():
+            return
         try:
             result = self.api(
                 "sendPoll", chat_id=chat_id,
@@ -160,7 +199,6 @@ class Bot:
             return
         poll_id = ((result or {}).get("poll") or {}).get("id")
         if poll_id:
-            state = self.state()
             state.polls[poll_id] = film["id"]
             self.save(state, f"Опрос: {film['title']}")
 
@@ -186,24 +224,31 @@ class Bot:
         message = update.get("message") or {}
         chat_id = (message.get("chat") or {}).get("id")
         text = (message.get("text") or "").strip()
-        if chat_id is None or not text:
+        if chat_id not in self.chat_ids or not text:
             return
-        if chat_id not in self.chat_ids:
-            if text.startswith("/start"):
-                self.api("sendMessage", chat_id=chat_id,
-                         text=f"Этот бот работает только в своём чате. Id этого чата: {chat_id}")
+        command, _, target = text.split()[0].lower().partition("@")
+        if target and target != self.username:
             return
-        command = text.split()[0].split("@")[0].lower()
+        command = MENU_COMMANDS.get(text, command)
+        if command in ("/undo", "/order"):
+            anonymous_admin = (message.get("sender_chat") or {}).get("id") == chat_id
+            if not anonymous_admin and not self.can_manage(message["chat"], message.get("from") or {}):
+                return
+            if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
+                return
+        elif command not in ("/start", "/help", "/next", "/list", "/stats"):
+            return
+        elif not self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
+            return
         if command in ("/start", "/help"):
             self.send(chat_id, HELP)
+        elif command == "/next":
             self.send_next(chat_id)
-        elif command == "/next" or text == "🎬 Что смотрим":
-            self.send_next(chat_id)
-        elif command == "/list" or text == "📋 Список":
+        elif command == "/list":
             self.send_list(chat_id)
-        elif command == "/stats" or text == "📊 Прогресс":
+        elif command == "/stats":
             self.send(chat_id, m.stats_text(self.films(), self.state(), self.today()))
-        elif command == "/undo" or text == "↩️ Отменить":
+        elif command == "/undo":
             self.undo(chat_id)
         elif command == "/order":
             self.toggle_order(chat_id)
@@ -237,6 +282,21 @@ class Bot:
         films = self.films()
         notice = None
         kind, _, rest = data.partition(":")
+        if kind in ("w", "s", "t"):
+            if kind in ("s", "t") and not self.can_manage(message["chat"], query.get("from") or {}):
+                self.api("answerCallbackQuery", callback_query_id=query["id"],
+                         text="Эта кнопка доступна администраторам.")
+                return
+            if kind in ("w", "s"):
+                current = m.next_film(films, self.state(), self.today())
+                if not current or current["id"] != rest:
+                    self.api("answerCallbackQuery", callback_query_id=query["id"],
+                             text="Это устаревшая карточка. Текущий фильм доступен в /next.")
+                    return
+            if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
+                self.api("answerCallbackQuery", callback_query_id=query["id"],
+                         text=f"Подождите до {PROGRESS_INTERVAL} секунд и попробуйте ещё раз.")
+                return
 
         if kind in ("w", "s"):
             film = m.find(films, rest)
@@ -280,9 +340,11 @@ class Bot:
                     self.send_next(chat_id)
                     return
         elif kind == "list" or (kind == "l" and "photo" in message):
-            self.send_list(chat_id)
+            if self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
+                self.send_list(chat_id)
         elif kind == "l":
-            self.refresh_list(message, int(rest or 0))
+            if self.allow_action(chat_id, "navigation", 2):
+                self.refresh_list(message, int(rest or 0))
 
         self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
 
@@ -330,6 +392,7 @@ class Bot:
             print(f"setMyCommands: {exc}", flush=True)
 
     def run(self, max_seconds: float | None = None) -> None:
+        self.username = self.api("getMe")["username"].lower()
         self.setup_commands()
         deadline = time.monotonic() + max_seconds if max_seconds else None
         offset: int | None = None
