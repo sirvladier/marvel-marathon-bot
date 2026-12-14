@@ -1,6 +1,8 @@
 {
   "order": "release",
-  "watched": {},
+  "watched": {
+    "iron-man": "2026-12-14"
+  },
   "skipped": [],
   "votes": {
     "iron-man": {
@@ -11,7 +13,6 @@
     }
   },
   "polls": {
-    "5258106689856477994": "incredible-hulk",
-    "5258106689856478015": "iron-man"
+    "5258106689856477994": "incredible-hulk"
   }
 }
