@@ -107,13 +107,17 @@ class Bot:
         films, state = self.films(), self.state()
         text = m.film_card(films, state, film, self.today(), header)
         markup = self.card_markup(film)
-        if film.get("poster") and len(text) <= 1024:
-            try:
-                self.api("sendPhoto", chat_id=chat_id, photo=film["poster"], caption=text,
-                         parse_mode="HTML", reply_markup=markup)
-                return
-            except TelegramError as exc:
-                print(f"Постер не отправился ({exc}), шлю текстом", flush=True)
+        if len(text) <= 1024:
+            local = Path(__file__).resolve().parents[1] / "assets" / "posters" / f"{film['id']}.jpg"
+            for photo in (local if local.is_file() else None, film.get("poster")):
+                if not photo:
+                    continue
+                try:
+                    self.api("sendPhoto", chat_id=chat_id, photo=photo, caption=text,
+                             parse_mode="HTML", reply_markup=markup)
+                    return
+                except (TelegramError, OSError) as exc:
+                    print(f"Постер не отправился ({exc})", flush=True)
         self.api("sendMessage", chat_id=chat_id, text=text, parse_mode="HTML",
                  reply_markup=markup, link_preview_options={"is_disabled": True})
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -234,4 +235,8 @@ def _payload(params: dict) -> dict[str, str]:
 
 def call(token: str, method: str, **params):
     """Любой метод Bot API: dict/list уходят как JSON, None пропускается."""
+    if method == "sendPhoto" and isinstance(params.get("photo"), Path):
+        photo = params.pop("photo")
+        return _call_with_retry(token, method, _payload(params),
+                                attachment=("photo", photo.name, "image/jpeg", photo.read_bytes()))
     return _call_with_retry(token, method, _payload(params))

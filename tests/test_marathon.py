@@ -126,6 +126,21 @@ class FakeBot(Bot):
 
 
 class BotFlowTest(unittest.TestCase):
+    def test_custom_poster_and_fallback(self):
+        from unittest.mock import Mock
+        from bot.telegram import TelegramError
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bot = FakeBot(Path(tmp))
+            film = bot.films()[0]
+            bot.api = Mock(side_effect=[TelegramError("bad photo"), True])
+            bot.send_card(100, film)
+            custom, fallback = bot.api.call_args_list
+            poster = custom.kwargs["photo"]
+            self.assertTrue(poster.is_file())
+            self.assertEqual(poster.name, film["id"] + ".jpg")
+            self.assertEqual(fallback.kwargs["photo"], film["poster"])
+
     def test_watched_button_marks_and_sends_next(self):
         with tempfile.TemporaryDirectory() as tmp:
             bot = FakeBot(Path(tmp))
