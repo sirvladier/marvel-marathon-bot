@@ -35,15 +35,7 @@
     "5263004743575279656": "iron-man-2"
   },
   "poll_messages": {},
-  "deliveries": {
-    "thor": {
-      "destination": "40dcb957497c340d327271c0750d4c0585518c6383b4d6af92dde54f2bcb2a59",
-      "poll": false,
-      "card": true,
-      "attempts": 0,
-      "retry_at": 0
-    }
-  },
+  "deliveries": {},
   "recent_updates": [
     467555644
   ]
