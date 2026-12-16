@@ -34,13 +34,19 @@
   "polls": {
     "5260752943761593856": "iron-man",
     "5260752943761593857": "incredible-hulk",
-    "5263004743575279656": "iron-man-2"
+    "5263004743575279656": "iron-man-2",
+    "5267229853228211276": "avengers"
   },
-  "poll_messages": {},
+  "poll_messages": {
+    "5267229853228211276": [
+      "40dcb957497c340d327271c0750d4c0585518c6383b4d6af92dde54f2bcb2a59",
+      7914
+    ]
+  },
   "deliveries": {
     "avengers": {
       "destination": "40dcb957497c340d327271c0750d4c0585518c6383b4d6af92dde54f2bcb2a59",
-      "poll": true,
+      "poll": false,
       "card": true,
       "attempts": 0,
       "retry_at": 0
