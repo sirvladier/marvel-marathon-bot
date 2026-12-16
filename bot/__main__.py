@@ -4,9 +4,10 @@ import argparse
 import getpass
 import subprocess
 import sys
-from datetime import date
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
-from . import marathon as m
+from . import marathon as m, reports
 from .config import (
     FILMS_PATH, ROOT, STATE_PATH, ConfigError, env, flag, get_chat_ids, get_operator_ids,
     get_token, load_dotenv,
@@ -58,9 +59,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.dry_run:
             films, state = m.load_films(FILMS_PATH), m.State.load(STATE_PATH)
-            film = m.next_film(films, state, date.today())
-            print(m.film_card(films, state, film, date.today()) if film else "Всё просмотрено")
-            print("\n" + m.stats_text(films, state, date.today()))
+            today = datetime.now(ZoneInfo(env("TIMEZONE", "Europe/Moscow"))).date()
+            film = m.next_film(films, state, today)
+            print(m.film_card(films, state, film, today) if film else reports.end_of_queue_text(films, state))
+            print("\n" + m.stats_text(films, state, today))
             return 0
         token = get_token()
         if args.find_chat:

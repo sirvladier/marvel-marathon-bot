@@ -52,7 +52,10 @@ def parse_letterboxd(html: str) -> dict:
             data = json.loads(match.group(1))
         except json.JSONDecodeError:
             data = {}
-        rating = (data.get("aggregateRating") or {}).get("ratingValue")
+        if not isinstance(data, dict):
+            data = {}
+        aggregate = data.get("aggregateRating")
+        rating = aggregate.get("ratingValue") if isinstance(aggregate, dict) else None
         if rating:
             result["letterboxd"] = round(float(rating), 2)
         if data.get("image"):
@@ -68,12 +71,12 @@ def fetch_film(film: dict) -> dict:
     if film.get("kp"):
         try:
             found.update(parse_kinopoisk_xml(_get(f"https://rating.kinopoisk.ru/{film['kp']}.xml")))
-        except (URLError, TimeoutError, OSError) as exc:
+        except (URLError, TimeoutError, OSError, TypeError, ValueError) as exc:
             print(f"  КП {film['id']}: {exc}", flush=True)
     if film.get("letterboxd"):
         try:
             found.update(parse_letterboxd(_get(f"https://letterboxd.com/film/{film['letterboxd']}/")))
-        except (URLError, TimeoutError, OSError) as exc:
+        except (URLError, TimeoutError, OSError, TypeError, ValueError) as exc:
             print(f"  Letterboxd {film['id']}: {exc}", flush=True)
     return found
 
@@ -83,8 +86,13 @@ def update_file(path: str | Path, pause: float = 0.5) -> int:
     path = Path(path)
     data = json.loads(path.read_text(encoding="utf-8"))
     changed = 0
+    received = 0
     for film in data["films"]:
         found = fetch_film(film)
+        if not found:
+            continue
+        if any(key in found for key in ("imdb", "kp", "letterboxd")):
+            received += 1
         ratings = dict(film.get("ratings") or {})
         for key in ("imdb", "kp", "letterboxd"):
             if key in found:
@@ -99,6 +107,10 @@ def update_file(path: str | Path, pause: float = 0.5) -> int:
                 changed += 1
         print(f"  {film['title']}: {ratings}", flush=True)
         time.sleep(pause)
+    if not received:
+        raise RuntimeError("Ни один источник не вернул рейтинги. Файл оставлен без изменений.")
     data["updated_at"] = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp.replace(path)
     return changed

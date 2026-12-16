@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
-from datetime import date
+from dataclasses import asdict, dataclass, field
+from datetime import date, timedelta
 from html import escape
 from pathlib import Path
 
@@ -15,12 +15,26 @@ ORDERS = {
 
 
 @dataclass
+class Delivery:
+    """Что осталось отправить после записи отметки. Адрес чата хранится как HMAC."""
+
+    destination: str
+    poll: bool = True
+    card: bool = True
+    attempts: int = 0
+    retry_at: int = 0
+
+
+@dataclass
 class State:
     watched: dict[str, str] = field(default_factory=dict)  # id -> дата просмотра
     skipped: list[str] = field(default_factory=list)
     order: str = "release"
     votes: dict[str, dict[str, int]] = field(default_factory=dict)  # id фильма -> {id голосующего: оценка}
     polls: dict[str, str] = field(default_factory=dict)  # poll_id -> id фильма
+    poll_messages: dict[str, tuple[str, int]] = field(default_factory=dict)
+    deliveries: dict[str, Delivery] = field(default_factory=dict)
+    recent_updates: list[int] = field(default_factory=list)
 
     @classmethod
     def load(cls, path: str | Path) -> "State":
@@ -35,22 +49,40 @@ class State:
             order=order if order in ORDERS else "release",
             votes={k: dict(v) for k, v in (raw.get("votes") or {}).items()},
             polls=dict(raw.get("polls") or {}),
+            poll_messages={key: tuple(value) for key, value in raw.get("poll_messages", {}).items()},
+            deliveries={key: Delivery(**value) for key, value in raw.get("deliveries", {}).items()},
+            recent_updates=list(raw.get("recent_updates", [])),
         )
 
     def save(self, path: str | Path) -> None:
         path = Path(path)
-        data = {"order": self.order, "watched": self.watched, "skipped": self.skipped,
-                "votes": self.votes, "polls": self.polls}
+        data = asdict(self)
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         tmp.replace(path)
+
+    def remember(self, update_id: int) -> None:
+        # Telegram может повторить целую пачку. После долгого простоя ID
+        # не обязательно идут по возрастанию, поэтому сравниваем сами ID.
+        if update_id not in self.recent_updates:
+            self.recent_updates.append(update_id)
+            del self.recent_updates[:-256]
+
+    def poll_refs(self, film_id: str) -> list[tuple[str, int]]:
+        return [self.poll_messages[key] for key, value in self.polls.items()
+                if value == film_id and key in self.poll_messages]
+
+    def detach_polls(self, film_id: str) -> None:
+        for key in [key for key, value in self.polls.items() if value == film_id]:
+            self.polls.pop(key)
+            self.poll_messages.pop(key, None)
 
     def mark_watched(self, film_id: str, today: date) -> bool:
         if film_id in self.watched:
             return False
         self.watched[film_id] = today.isoformat()
         # Опрос от предыдущей отметки не должен блокировать отправку нового.
-        self.polls = {poll_id: film for poll_id, film in self.polls.items() if film != film_id}
+        self.detach_polls(film_id)
         if film_id in self.skipped:
             self.skipped.remove(film_id)
         return True
@@ -63,6 +95,8 @@ class State:
         if film_id in self.skipped:
             self.skipped.remove(film_id)
             changed = True
+        self.detach_polls(film_id)
+        self.deliveries.pop(film_id, None)
         return changed
 
     def skip(self, film_id: str) -> bool:
@@ -74,7 +108,7 @@ class State:
     def vote(self, poll_id: str, voter: str, score: int | None) -> str | None:
         """Записывает оценку из опроса. score=None — голос отозван. Возвращает id фильма."""
         film_id = self.polls.get(poll_id)
-        if not film_id:
+        if film_id not in self.watched or (score is not None and not 1 <= score <= 10):
             return None
         film_votes = self.votes.setdefault(film_id, {})
         if score is None:
@@ -151,7 +185,7 @@ def runtime_text(minutes: int | None) -> str:
     return f"{mins} мин"
 
 
-def _num(value: float, digits: int = 1) -> str:
+def number(value: float, digits: int = 1) -> str:
     return f"{value:.{digits}f}".replace(".", ",")
 
 
@@ -159,11 +193,11 @@ def ratings_line(film: dict) -> str:
     ratings = film.get("ratings") or {}
     parts = []
     if "imdb" in ratings:
-        parts.append(f"IMDb <b>{_num(ratings['imdb'])}</b>")
+        parts.append(f"IMDb <b>{number(ratings['imdb'])}</b>")
     if "letterboxd" in ratings:
-        parts.append(f"Letterboxd <b>{_num(ratings['letterboxd'])}</b>/5")
+        parts.append(f"Letterboxd <b>{number(ratings['letterboxd'])}</b>/5")
     if "kp" in ratings:
-        parts.append(f"Кинопоиск <b>{_num(ratings['kp'])}</b>")
+        parts.append(f"Кинопоиск <b>{number(ratings['kp'])}</b>")
     if not parts:
         return "⭐ Оценок пока нет"
     return "⭐ " + " · ".join(parts)
@@ -183,6 +217,30 @@ def film_links(film: dict) -> str:
 def watched_count(films: list[dict], state: State) -> int:
     ids = {f["id"] for f in films}
     return sum(1 for film_id in state.watched if film_id in ids)
+
+
+def remaining(films: list[dict], state: State) -> list[dict]:
+    return [f for f in films if f["id"] not in state.watched and f["id"] not in state.skipped]
+
+
+def forecast_text(films: list[dict], state: State, today: date) -> str:
+    left = remaining(films, state)
+    if not left:
+        if watched_count(films, state) == len(films):
+            return "🏆 Все фильмы просмотрены."
+        return "⏭ В очереди больше нет фильмов. Пропущенные можно вернуть через /list."
+    days = [date.fromisoformat(state.watched[f["id"]]) for f in films if f["id"] in state.watched]
+    if len(set(days)) < 2:
+        return "📅 Для прогноза нужны просмотры хотя бы в два разных дня."
+    span = max(1, (today - min(days)).days + 1)
+    count = len(days)
+    eta = today + timedelta(days=(len(left) * span + count - 1) // count)
+    premiere = max(date.fromisoformat(f["release"]) for f in left)
+    finish = max(eta, premiere)
+    note = " с учётом премьеры" if premiere > eta else ""
+    return (f"📅 Ориентировочный финиш{note} — {finish:%d.%m.%Y}\n"
+            f"Темп — {number(count * 7 / span)} фильма в неделю за {span} "
+            f"{plural(span, 'день', 'дня', 'дней')}.")
 
 
 def film_card(films: list[dict], state: State, film: dict, today: date, header: str = "🍿 Смотрим дальше") -> str:
@@ -236,8 +294,8 @@ def list_text(films: list[dict], state: State, today: date) -> str:
         title = escape(film["title"])
         if nxt and film["id"] == nxt["id"]:
             title = f"<b>{title}</b>"
-        score = state.our_score(film["id"])
-        suffix = f" — {_num(score)}/10" if score is not None else ""
+        score = state.our_score(film["id"]) if film["id"] in state.watched else None
+        suffix = f" — {number(score)}/10" if score is not None else ""
         lines.append(f"{icon} {i}. {title} ({film['year']}){suffix}")
     lines += ["", "✅ посмотрели · ▶️ следующий · ⏭ пропустили · 🔜 ещё не вышел",
               "Владелец бота может изменить отметку кнопкой под списком."]
@@ -247,23 +305,25 @@ def list_text(films: list[dict], state: State, today: date) -> str:
 def stats_text(films: list[dict], state: State, today: date) -> str:
     total = len(films)
     seen = [f for f in films if f["id"] in state.watched]
-    left = [f for f in films if f["id"] not in state.watched and f["id"] not in state.skipped]
+    left = remaining(films, state)
     minutes_seen = sum(f.get("runtime") or 0 for f in seen)
     minutes_left = sum(f.get("runtime") or 0 for f in left)
     percent = len(seen) / total * 100 if total else 0
     lines = [
         "📊 <b>Прогресс марафона</b>",
         "",
-        f"{progress_bar(len(seen), total, 20)} {_num(percent)}%",
+        f"{progress_bar(len(seen), total, 20)} {number(percent)}%",
         "",
         f"✅ Посмотрели: {len(seen)} {plural(len(seen), 'фильм', 'фильма', 'фильмов')} · {runtime_text(minutes_seen)}",
         f"🎞 Осталось: {len(left)} {plural(len(left), 'фильм', 'фильма', 'фильмов')} · {runtime_text(minutes_left)}",
     ]
-    if state.skipped:
-        lines.append(f"⏭ Пропустили: {len(state.skipped)}")
-    if minutes_left:
-        evenings = -(-minutes_left // 240)
-        lines.append(f"🛋 Это примерно {evenings} {plural(evenings, 'вечер', 'вечера', 'вечеров')} по 2 фильма")
+    skipped = total - len(left) - len(seen)
+    if skipped:
+        lines.append(f"⏭ Пропустили: {skipped}")
+    if left:
+        evenings = (len(left) + 1) // 2
+        lines.append(f"🛋 {evenings} {plural(evenings, 'вечер', 'вечера', 'вечеров')} по 2 фильма максимум")
+        lines.append(forecast_text(films, state, today))
 
     rated = [f for f in seen if (f.get("ratings") or {}).get("imdb")]
     if rated:
@@ -272,20 +332,20 @@ def stats_text(films: list[dict], state: State, today: date) -> str:
         avg = sum(f["ratings"]["imdb"] for f in rated) / len(rated)
         lines += [
             "",
-            f"⭐ Средний IMDb просмотренного: {_num(avg)}",
-            f"🏆 Лучший по IMDb: {escape(best['title'])} ({_num(best['ratings']['imdb'])})",
+            f"⭐ Средний IMDb просмотренного: {number(avg)}",
+            f"🏆 Лучший по IMDb: {escape(best['title'])} ({number(best['ratings']['imdb'])})",
         ]
         if worst["id"] != best["id"]:
-            lines.append(f"🥲 Худший по IMDb: {escape(worst['title'])} ({_num(worst['ratings']['imdb'])})")
+            lines.append(f"🥲 Худший по IMDb: {escape(worst['title'])} ({number(worst['ratings']['imdb'])})")
     ours = [(f, state.our_score(f["id"])) for f in seen if state.our_score(f["id"]) is not None]
     if ours:
         avg_ours = sum(score for _, score in ours) / len(ours)
         top = max(ours, key=lambda item: item[1])
-        lines += ["", f"🗳 Наша средняя оценка: {_num(avg_ours)}/10",
-                  f"❤️ Наш любимый: {escape(top[0]['title'])} ({_num(top[1])})"]
-        if len(ours) > 1:
-            low = min(ours, key=lambda item: item[1])
-            lines.append(f"💤 Меньше всего зашёл: {escape(low[0]['title'])} ({_num(low[1])})")
+        lines += ["", f"🗳 Наша средняя оценка: {number(avg_ours)}/10",
+                  f"❤️ Наш любимый: {escape(top[0]['title'])} ({number(top[1])})"]
+        low = min(ours, key=lambda item: item[1])
+        if low[1] < top[1]:
+            lines.append(f"💤 Меньше всего зашёл: {escape(low[0]['title'])} ({number(low[1])})")
     last = state.last_watched()
     film = find(films, last) if last else None
     if film:

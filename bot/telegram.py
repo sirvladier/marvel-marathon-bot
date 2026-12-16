@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import time
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -70,7 +71,7 @@ def _api_call(
             code=exc.code,
             retry_after=parameters.get("retry_after"),
         ) from exc
-    except (URLError, TimeoutError, OSError) as exc:
+    except (HTTPException, URLError, TimeoutError, OSError) as exc:
         raise TelegramError(f"сеть недоступна: {exc}") from exc
 
     try:
@@ -235,6 +236,12 @@ def _payload(params: dict) -> dict[str, str]:
 
 def call(token: str, method: str, **params):
     """Любой метод Bot API: dict/list уходят как JSON, None пропускается."""
+    if method == "answerCallbackQuery":
+        return _call_with_retry(token, method, _payload(params), attempts=1, timeout=4)
+    if method == "sendPoll":
+        # Повторами управляет сохраняемая очередь. Не отправляем ещё два
+        # одинаковых опроса подряд при обрыве соединения после отправки.
+        return _call_with_retry(token, method, _payload(params), attempts=1)
     if method == "sendPhoto" and isinstance(params.get("photo"), Path):
         photo = params.pop("photo")
         return _call_with_retry(token, method, _payload(params),

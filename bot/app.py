@@ -5,11 +5,14 @@ from __future__ import annotations
 import hmac
 import time
 from datetime import date, datetime
+from html import escape
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import marathon as m
-from .persist import commit_and_push
+from . import reports
+from .delivery import DeliveryQueue
+from .persist import PersistenceError, commit_and_push
 from .telegram import TelegramError, call, get_updates
 
 PAGE_SIZE = 8
@@ -21,6 +24,29 @@ MENU_COMMANDS = {
     "📊 Прогресс": "/stats",
     "↩️ Отменить": "/undo",
 }
+REPORTS = {
+    "/top": reports.top_text,
+    "/compare": reports.compare_text,
+    "/history": reports.history_text,
+    "/phases": reports.phases_text,
+    "/summary": reports.summary_text,
+}
+COMMANDS = {
+    "next": "Что смотрим дальше",
+    "list": "Весь список и отметки",
+    "stats": "Прогресс марафона",
+    "top": "Рейтинг фильмов по нашим оценкам",
+    "my": "Мои оценки в личном чате с ботом",
+    "compare": "Сравнение с IMDb и Кинопоиском",
+    "history": "Просмотры по датам",
+    "forecast": "Прогноз окончания марафона",
+    "phases": "Прогресс и оценки по фазам MCU",
+    "summary": "Итоги марафона",
+    "poll": "Повторить опрос для последнего фильма или по номеру",
+    "undo": "Снять последнюю отметку",
+    "order": "Порядок выхода или хронология",
+    "help": "Как пользоваться ботом",
+}
 
 HELP = (
     "🦸 <b>Марафон Marvel</b>\n\n"
@@ -29,8 +55,13 @@ HELP = (
     "🎬 /next — следующий фильм: постер, оценки, синопсис\n"
     "📋 /list — весь список\n"
     "📊 /stats — прогресс и статистика\n"
-    "Владелец может менять отметки через /list и /undo, пропускать фильмы "
-    "и переключать порядок через /order.\n\n"
+    "🏆 /top — наш рейтинг · /compare — сравнение с IMDb и Кинопоиском\n"
+    "🎟 /my — личные оценки каждого участника в чате с ботом\n"
+    "🗓 /history — просмотры по датам · /forecast — прогноз финиша\n"
+    "🎞 /phases — фазы MCU · /summary — итоги марафона\n"
+    "🗳 /poll — новый опрос для последнего фильма. Для другого фильма укажи "
+    "номер из текущего /list, например <code>/poll 3</code>.\n"
+    "↩️ /undo — отменить просмотр · /order — сменить порядок\n\n"
     "Посмотрели фильм — жми «✅ Посмотрели» под карточкой, и я сразу пришлю следующий."
 )
 
@@ -55,6 +86,8 @@ class Bot:
         self.operator_ids = frozenset(operator_ids or ())
         self.username = ""
         self.last_action: dict[tuple[int, str], float] = {}
+        self.delivery = DeliveryQueue(self)
+        self._update_id: int | None = None
 
     def allow_action(self, chat_id: int, category: str, interval: int) -> bool:
         key = (chat_id, category)
@@ -77,14 +110,22 @@ class Bot:
         return m.State.load(self.state_path)
 
     def save(self, state: m.State, message: str) -> None:
+        if self._update_id is not None:
+            state.remember(self._update_id)
         state.save(self.state_path)
-        if self.git_persist:
-            commit_and_push(self.state_path, message)
+        if self.git_persist and not commit_and_push(self.state_path, message):
+            raise PersistenceError("Git не подтвердил запись. Обновление оставлено в очереди Telegram.")
 
     # ---------- отправка ----------
 
     def api(self, method: str, **params):
         return call(self.token, method, **params)
+
+    def answer(self, query: dict, text: str | None = None) -> None:
+        try:
+            self.api("answerCallbackQuery", callback_query_id=query["id"], text=text)
+        except TelegramError as exc:
+            print(f"Не удалось подтвердить нажатие: {exc}", flush=True)
 
     def send(self, chat_id: int, text: str, markup: dict | None = None):
         if markup is None:
@@ -127,15 +168,7 @@ class Bot:
         if film:
             self.send_card(chat_id, film, header)
             return
-        upcoming = [f for f in m.ordered(films, state.order)
-                    if f["id"] not in state.watched and not m.is_released(f, self.today())]
-        if upcoming:
-            film = upcoming[0]
-            premiere = date.fromisoformat(film["release"]).strftime("%d.%m.%Y")
-            self.send(chat_id, f"🎉 Всё, что вышло, просмотрено!\n\nСледующий — "
-                               f"<b>{film['title']}</b>, премьера {premiere}.")
-        else:
-            self.send(chat_id, "🏆 <b>Марафон пройден!</b> Все фильмы просмотрены. Вы легенды.")
+        self.send(chat_id, reports.end_of_queue_text(films, state))
 
     def list_markup(self, page: int) -> dict:
         films, state = self.films(), self.state()
@@ -171,31 +204,57 @@ class Bot:
 
     # ---------- обработка ----------
 
-    def send_rating_poll(self, chat_id: int, film: dict) -> None:
+    def voter_key(self, user_id: int) -> str:
+        return hmac.new(self.token.encode(), str(user_id).encode(), "sha256").hexdigest()
+
+    def send_report(self, chat_id: int, text: str) -> None:
+        # Строки отчётов содержат только завершённые теги HTML.
+        block = ""
+        for line in text.splitlines():
+            if len((block + line).encode("utf-16-le")) > 8000 and block:
+                self.send(chat_id, block.rstrip())
+                block = ""
+            block += line + "\n"
+        if block.strip():
+            self.send(chat_id, block.rstrip())
+
+    def request_poll(self, chat_id: int, arg: str, reply: dict) -> None:
         state = self.state()
-        if film["id"] in state.polls.values():
+        films = m.ordered(self.films(), state.order)
+        reply_id = (reply.get("poll") or {}).get("id")
+        if arg:
+            if not arg.isascii() or not arg.isdecimal() or len(arg) > 6 or not 1 <= int(arg) <= len(films):
+                self.send(chat_id, "Укажи номер фильма из /list, например <code>/poll 3</code>.")
+                return
+            film_id = films[int(arg) - 1]["id"]
+        elif reply_id:
+            film_id = state.polls.get(reply_id)
+        else:
+            film_id = state.last_watched()
+        if not film_id or film_id not in state.watched or not m.find(films, film_id):
+            self.send(chat_id, "Выбери просмотренный фильм из /list.")
             return
-        try:
-            result = self.api(
-                "sendPoll", chat_id=chat_id,
-                question=f"Ваша оценка: «{film['title']}»?",
-                options=[{"text": str(i)} for i in range(1, 11)],
-                is_anonymous=False,
-            )
-        except TelegramError as exc:
-            print(f"Опрос не отправился: {exc}", flush=True)
+        if not self.allow_action(chat_id, "poll", COMMAND_INTERVAL):
             return
-        poll_id = ((result or {}).get("poll") or {}).get("id")
-        if poll_id:
-            state.polls[poll_id] = film["id"]
-            self.save(state, f"Опрос: {film['title']}")
+        self.remember_replied_poll(state, chat_id, film_id, reply)
+        pending = state.deliveries.get(film_id)
+        self.delivery.schedule(state, chat_id, film_id, card=bool(pending and pending.card))
+        self.save(state, f"Запрошен опрос: {film_id}")
+        self.delivery.deliver(film_id)
+
+    def remember_replied_poll(self, state: m.State, chat_id: int, film_id: str, reply: dict) -> None:
+        # Для старых опросов можно получить message_id из ответа на исходное сообщение.
+        poll_id = (reply.get("poll") or {}).get("id")
+        if (state.polls.get(poll_id) == film_id and reply.get("message_id")
+                and (reply.get("chat") or {}).get("id") == chat_id):
+            state.poll_messages.setdefault(poll_id, (self.delivery.destination(chat_id), reply["message_id"]))
 
     def handle_poll_answer(self, answer: dict) -> None:
         user = answer.get("user") or {}
         user_id = user.get("id")
         if user_id is None:
             return
-        voter = hmac.new(self.token.encode(), str(user_id).encode(), "sha256").hexdigest()
+        voter = self.voter_key(user_id)
         options = answer.get("option_ids") or []
         state = self.state()
         film_id = state.vote(answer.get("poll_id", ""), voter, options[0] + 1 if options else None)
@@ -203,53 +262,88 @@ class Bot:
             self.save(state, f"Оценка: {film_id}")
 
     def handle_update(self, update: dict) -> None:
-        if "poll_answer" in update:
-            self.handle_poll_answer(update["poll_answer"])
+        update_id = update.get("update_id")
+        if update_id is not None and update_id in self.state().recent_updates:
             return
-        if "callback_query" in update:
-            self.handle_callback(update["callback_query"])
-            return
-        message = update.get("message") or {}
-        chat_id = (message.get("chat") or {}).get("id")
+        self._update_id = update_id
+        try:
+            if "poll_answer" in update:
+                self.handle_poll_answer(update["poll_answer"])
+            elif "callback_query" in update:
+                self.handle_callback(update["callback_query"])
+            elif "message" in update:
+                self.handle_message(update["message"])
+        finally:
+            self._update_id = None
+
+    def handle_message(self, message: dict) -> None:
+        chat = message.get("chat") or {}
+        chat_id = chat.get("id")
+        user_id = (message.get("from") or {}).get("id")
         text = (message.get("text") or "").strip()
-        if chat_id not in self.chat_ids or not text or (message.get("from") or {}).get("id") not in self.operator_ids:
+        if not text or chat_id is None or user_id is None:
             return
-        command, _, target = text.split()[0].lower().partition("@")
+        parts = text.split(maxsplit=1)
+        command, _, target = parts[0].lower().partition("@")
         if target and target != self.username:
             return
         command = MENU_COMMANDS.get(text, command)
-        if command not in ("/start", "/help", "/next", "/list", "/stats", "/undo", "/order"):
+        arg = parts[1] if len(parts) == 2 else ""
+        if chat.get("type") == "private" and chat_id == user_id:
+            if command == "/my" or (command == "/start" and (arg == "my" or chat_id not in self.chat_ids)):
+                if self.allow_action(chat_id, "my", 3):
+                    self.send_report(chat_id, reports.personal_text(self.films(), self.state(), self.voter_key(user_id)))
+                return
+        if chat_id not in self.chat_ids:
+            return
+        if command == "/my":
+            if self.allow_action(chat_id, "my", COMMAND_INTERVAL):
+                self.send(chat_id, "Личные оценки доступны в чате с ботом.", {"inline_keyboard": [[
+                    {"text": "🎟 Мои оценки", "url": f"https://t.me/{self.username}?start=my"},
+                ]]})
+            return
+        if user_id not in self.operator_ids:
             return
         if command == "/stats":
             self.send_stats(chat_id)
-            return
-        if command in ("/undo", "/order"):
-            if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
-                return
-        elif not self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
-            return
-        if command in ("/start", "/help"):
-            self.send(chat_id, HELP)
-        elif command == "/next":
-            self.send_next(chat_id)
-        elif command == "/list":
-            self.send_list(chat_id)
+        elif command in REPORTS or command == "/forecast":
+            if self.allow_action(chat_id, command, COMMAND_INTERVAL):
+                films, state = self.films(), self.state()
+                report = (m.forecast_text(films, state, self.today()) if command == "/forecast"
+                          else REPORTS[command](films, state))
+                self.send_report(chat_id, report)
+        elif command == "/poll":
+            self.request_poll(chat_id, arg, message.get("reply_to_message") or {})
         elif command == "/undo":
-            self.undo(chat_id)
+            if self.allow_action(chat_id, "undo", 2):
+                self.undo(chat_id, message.get("reply_to_message") or {})
         elif command == "/order":
-            self.toggle_order(chat_id)
+            if self.allow_action(chat_id, "order", PROGRESS_INTERVAL):
+                self.toggle_order(chat_id)
+        elif command == "/list":
+            if self.allow_action(chat_id, "list", COMMAND_INTERVAL):
+                self.send_list(chat_id)
+        elif command in ("/start", "/help", "/next") and self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
+            if command == "/next":
+                self.send_next(chat_id)
+            else:
+                self.send(chat_id, HELP)
 
-    def undo(self, chat_id: int) -> None:
+    def undo(self, chat_id: int, reply: dict | None = None) -> None:
         state = self.state()
         last = state.last_watched()
-        film = m.find(self.films(), last) if last else None
         if not last:
             self.send(chat_id, "Пока нечего отменять.")
             return
+        self.remember_replied_poll(state, chat_id, last, reply or {})
+        refs = state.poll_refs(last)
         state.unmark(last)
         self.save(state, f"Снята отметка: {last}")
+        self.last_action.pop((chat_id, "progress"), None)
+        self.delivery.stop(refs)
+        film = m.find(self.films(), last)
         title = film["title"] if film else last
-        self.send(chat_id, f"↩️ Отметка с «{title}» снята.")
+        self.send(chat_id, f"↩️ Отметка с «{escape(title)}» снята.")
 
     def toggle_order(self, chat_id: int) -> None:
         state = self.state()
@@ -263,78 +357,79 @@ class Bot:
         message = query.get("message") or {}
         chat_id = (message.get("chat") or {}).get("id")
         if chat_id not in self.chat_ids:
-            self.api("answerCallbackQuery", callback_query_id=query["id"])
+            self.answer(query)
             return
         if (query.get("from") or {}).get("id") not in self.operator_ids:
-            self.api("answerCallbackQuery", callback_query_id=query["id"],
-                     text="Управление марафоном доступно владельцу бота.")
+            self.answer(query, "Управление марафоном доступно владельцу бота.")
             return
-        films = self.films()
-        notice = None
         kind, _, rest = data.partition(":")
         if kind in ("w", "s", "t"):
-            if kind in ("w", "s"):
-                current = m.next_film(films, self.state(), self.today())
-                if not current or current["id"] != rest:
-                    self.api("answerCallbackQuery", callback_query_id=query["id"],
-                             text="Это устаревшая карточка. Текущий фильм доступен в /next.")
-                    return
-            if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
-                self.api("answerCallbackQuery", callback_query_id=query["id"],
-                         text=f"Подождите до {PROGRESS_INTERVAL} секунд и попробуйте ещё раз.")
+            self.change_film(query, kind, rest)
+            return
+        if kind == "list" or (kind == "l" and "photo" in message):
+            if not self.allow_action(chat_id, "list", COMMAND_INTERVAL):
+                self.answer(query, "Список уже отправлен. Подожди несколько секунд.")
                 return
-
-        if kind in ("w", "s"):
-            film = m.find(films, rest)
-            state = self.state()
-            if not film:
-                notice = "Фильм не найден"
-            elif kind == "w":
-                if state.mark_watched(film["id"], self.today()):
-                    self.save(state, f"Посмотрели: {film['title']}")
-                    notice = f"✅ {film['title']} — посмотрели!"
-                    self.close_card(message, f"✅ Посмотрели {self.today().strftime('%d.%m.%Y')}")
-                    self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
-                    self.send_rating_poll(chat_id, film)
-                    self.send_next(chat_id)
-                    return
-                notice = "Уже отмечен"
-            else:
-                if state.skip(film["id"]):
-                    self.save(state, f"Пропустили: {film['title']}")
-                    self.close_card(message, "⏭ Пропустили")
-                    self.api("answerCallbackQuery", callback_query_id=query["id"], text="⏭ Пропускаем")
-                    self.send_next(chat_id)
-                    return
-                notice = "Уже отмечен"
-        elif kind == "t":
-            film_id, _, page = rest.rpartition(":")
-            film = m.find(films, film_id)
-            state = self.state()
-            if film:
-                if film_id in state.watched or film_id in state.skipped:
-                    state.unmark(film_id)
-                    notice = f"⬜ {film['title']} — не смотрели"
-                else:
-                    state.mark_watched(film_id, self.today())
-                    notice = f"✅ {film['title']} — посмотрели"
-                self.save(state, notice.split(" ", 1)[1])
-                self.refresh_list(message, int(page or 0))
-                if film_id in state.watched:
-                    self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
-                    self.send_rating_poll(chat_id, film)
-                    self.send_next(chat_id)
-                    return
-        elif kind == "list" or (kind == "l" and "photo" in message):
-            if self.allow_action(chat_id, "messages", COMMAND_INTERVAL):
-                self.send_list(chat_id)
-        elif kind == "stats":
+            self.answer(query)
+            self.send_list(chat_id)
+            return
+        self.answer(query)
+        if kind == "stats":
             self.send_stats(chat_id)
-        elif kind == "l":
+        elif kind == "l" and rest.isdecimal() and len(rest) <= 6:
             if self.allow_action(chat_id, "navigation", 2):
-                self.refresh_list(message, int(rest or 0))
+                self.refresh_list(message, int(rest))
 
-        self.api("answerCallbackQuery", callback_query_id=query["id"], text=notice)
+    def change_film(self, query: dict, kind: str, rest: str) -> None:
+        message = query["message"]
+        chat_id = message["chat"]["id"]
+        films, state = self.films(), self.state()
+        if kind == "t":
+            film_id, _, page = rest.rpartition(":")
+            if not page.isdecimal() or len(page) > 6:
+                self.answer(query, "Открой список заново через /list.")
+                return
+        else:
+            film_id = rest
+            current = m.next_film(films, state, self.today())
+            if not current or current["id"] != film_id:
+                self.answer(query, "Это устаревшая карточка. Текущий фильм доступен в /next.")
+                return
+        film = m.find(films, film_id)
+        if not film:
+            self.answer(query, "Фильм не найден")
+            return
+        removing = kind == "t" and (film_id in state.watched or film_id in state.skipped)
+        if not removing and not m.is_released(film, self.today()):
+            self.answer(query, "Фильм ещё не вышел.")
+            return
+        if not self.allow_action(chat_id, "progress", PROGRESS_INTERVAL):
+            self.answer(query, f"Подожди до {PROGRESS_INTERVAL} секунд и попробуй ещё раз.")
+            return
+
+        refs = state.poll_refs(film_id)
+        if removing:
+            state.unmark(film_id)
+            notice = "⬜ Снята отметка"
+        elif kind == "s":
+            state.skip(film_id)
+            self.delivery.schedule(state, chat_id, film_id, poll=False)
+            notice = "⏭ Пропустили"
+        else:
+            state.mark_watched(film_id, self.today())
+            self.delivery.schedule(state, chat_id, film_id)
+            notice = "✅ Посмотрели"
+        self.save(state, f"{notice}: {film['title']}")
+        if kind == "t":
+            self.refresh_list(message, int(page))
+        else:
+            footer = notice if kind == "s" else f"{notice} {self.today():%d.%m.%Y}"
+            self.close_card(message, footer)
+        self.answer(query, f"{notice} — {film['title']}")
+        if removing:
+            self.delivery.stop(refs)
+        else:
+            self.delivery.deliver(film_id)
 
     def close_card(self, message: dict, footer: str) -> None:
         """Убирает кнопки с карточки и дописывает отметку."""
@@ -368,14 +463,14 @@ class Bot:
     # ---------- цикл ----------
 
     def setup_commands(self) -> None:
+        commands = [{"command": name, "description": desc} for name, desc in COMMANDS.items()]
         try:
-            self.api("setMyCommands", commands=[
-                {"command": "next", "description": "Что смотрим дальше"},
-                {"command": "list", "description": "Весь список и отметки"},
-                {"command": "stats", "description": "Прогресс марафона"},
-                {"command": "undo", "description": "Снять последнюю отметку"},
-                {"command": "order", "description": "Порядок: выход / хронология"},
-            ])
+            self.api("setMyCommands", commands=commands)
+            registered = self.api("getMyCommands")
+            if registered == commands:
+                print(f"Telegram подтвердил меню из {len(commands)} команд.", flush=True)
+            else:
+                print("Меню Telegram отличается от настроенного списка команд.", flush=True)
         except TelegramError as exc:
             print(f"setMyCommands: {exc}", flush=True)
 
@@ -386,6 +481,7 @@ class Bot:
         offset: int | None = None
         print("Бот запущен, жду сообщений...", flush=True)
         while deadline is None or time.monotonic() < deadline:
+            self.delivery.retry_pending()
             try:
                 updates = get_updates(self.token, offset=offset, timeout=25)
             except TelegramError as exc:
@@ -397,11 +493,14 @@ class Bot:
                     time.sleep(5)
                 continue
             for update in updates:
-                offset = int(update["update_id"]) + 1
                 try:
                     self.handle_update(update)
-                except Exception as exc:  # один кривой апдейт не должен ронять бота
-                    print(f"Ошибка обработки {update.get('update_id')}: {exc!r}", flush=True)
+                except TelegramError as exc:
+                    # Ошибки выдачи справки и команд чтения не меняют прогресс.
+                    print(f"Telegram не принял сообщение: {exc}", flush=True)
+                # При ошибке диска, Git или обработчика завершаем сессию до
+                # подтверждения. Новая сессия получит необработанную часть пачки.
+                offset = int(update["update_id"]) + 1
         if offset is not None:
             try:  # подтвердить последние апдейты, чтобы следующий запуск их не повторил
                 get_updates(self.token, offset=offset, timeout=0)
