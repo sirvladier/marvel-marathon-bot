@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-14",
+  "updated_at": "2026-12-21",
   "films": [
     {
       "id": "iron-man",
@@ -55,7 +55,7 @@
       "ratings": {
         "imdb": 6.9,
         "kp": 7.5,
-        "letterboxd": 3.09
+        "letterboxd": 3.1
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/4/6/5/1/1/46511-iron-man-2-0-600-0-900-crop.jpg?v=67e856ad63",
       "runtime": 124,
@@ -75,7 +75,7 @@
       "ratings": {
         "imdb": 7.0,
         "kp": 7.1,
-        "letterboxd": 2.9
+        "letterboxd": 2.91
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/4/6/4/5/6/46456-thor-0-600-0-900-crop.jpg?v=36c210ad0d",
       "runtime": 115,
@@ -95,7 +95,7 @@
       "ratings": {
         "imdb": 6.9,
         "kp": 6.7,
-        "letterboxd": 3.38
+        "letterboxd": 3.39
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/5/0/8/0/9/50809-captain-america-the-first-avenger-0-600-0-900-crop.jpg?v=5a0d520040",
       "runtime": 124,
@@ -155,7 +155,7 @@
       "ratings": {
         "imdb": 6.7,
         "kp": 7.2,
-        "letterboxd": 2.34
+        "letterboxd": 2.35
       },
       "poster": "https://a.ltrbxd.com/resized/sm/upload/pc/xw/7h/17/bnX5PqAdQZRXSw3aX3DutDcdso5-0-600-0-900-crop.jpg?v=4c0f579fe5",
       "runtime": 112,
@@ -215,7 +215,7 @@
       "ratings": {
         "imdb": 7.3,
         "kp": 7.3,
-        "letterboxd": 3.35
+        "letterboxd": 3.36
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/8/1/6/0/5/81605-avengers-age-of-ultron-0-600-0-900-crop.jpg?v=d315efaff1",
       "runtime": 141,
@@ -255,7 +255,7 @@
       "ratings": {
         "imdb": 7.8,
         "kp": 7.4,
-        "letterboxd": 3.71
+        "letterboxd": 3.72
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/1/9/4/4/0/2/194402-captain-america-civil-war-0-600-0-900-crop.jpg?v=06d3eb3f8a",
       "runtime": 147,
@@ -335,7 +335,7 @@
       "ratings": {
         "imdb": 7.9,
         "kp": 7.7,
-        "letterboxd": 3.71
+        "letterboxd": 3.72
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/2/0/9/3/8/2/209382-thor-ragnarok-0-600-0-900-crop.jpg?v=0369e00db5",
       "runtime": 131,
@@ -435,7 +435,7 @@
       "ratings": {
         "imdb": 8.4,
         "kp": 8.0,
-        "letterboxd": 4.04
+        "letterboxd": 4.05
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/2/2/6/6/6/0/226660-avengers-endgame-0-600-0-900-crop.jpg?v=d4006bfd5e",
       "runtime": 181,
@@ -555,7 +555,7 @@
       "ratings": {
         "imdb": 6.8,
         "kp": 6.5,
-        "letterboxd": 2.98
+        "letterboxd": 2.99
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/3/8/5/5/1/1/385511-doctor-strange-in-the-multiverse-of-madness-0-600-0-900-crop.jpg?v=009a8981af",
       "runtime": 126,
@@ -615,7 +615,7 @@
       "ratings": {
         "imdb": 6.0,
         "kp": 6.0,
-        "letterboxd": 2.13
+        "letterboxd": 2.12
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/5/6/6/2/3/7/566237-ant-man-and-the-wasp-quantumania-0-600-0-900-crop.jpg?v=27ced3fac4",
       "runtime": 125,
@@ -714,7 +714,7 @@
       "letterboxd": "thunderbolts",
       "ratings": {
         "imdb": 7.1,
-        "kp": 6.8,
+        "kp": 6.7,
         "letterboxd": 3.55
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/8/8/7/6/5/3/887653-thunderbolts-0-600-0-900-crop.jpg?v=80380bc773",
@@ -735,7 +735,7 @@
       "ratings": {
         "imdb": 6.8,
         "kp": 6.3,
-        "letterboxd": 3.32
+        "letterboxd": 3.31
       },
       "poster": "https://a.ltrbxd.com/resized/film-poster/5/4/3/9/6/7/543967-the-fantastic-four-first-steps-0-600-0-900-crop.jpg?v=ab7c919b04",
       "runtime": 115,
@@ -772,7 +772,11 @@
       "imdb": "tt21357150",
       "kp": 5060245,
       "letterboxd": "avengers-doomsday",
-      "ratings": {},
+      "ratings": {
+        "imdb": 6.8,
+        "kp": 6.2,
+        "letterboxd": 2.93
+      },
       "poster": "https://a.ltrbxd.com/resized/film-poster/9/0/3/8/8/9/903889-avengers-doomsday-0-600-0-900-crop.jpg?v=200498b411",
       "runtime": 152,
       "synopsis": "Герои из трёх разных вселенных оказываются на пути столкновения перед лицом экзистенциальной угрозы, какой они ещё не видели."
