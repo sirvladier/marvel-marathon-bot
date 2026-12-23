@@ -20,7 +20,7 @@ class DeliveryQueue:
         self.bot = bot
 
     def destination(self, chat_id: int) -> str:
-        # state.json лежит в публичном репозитории. Сам CHAT_ID в него не пишем.
+        # В прогрессе и его резервных копиях не храним исходный CHAT_ID.
         return hmac.new(self.bot.token.encode(), f"chat:{chat_id}".encode(), "sha256").hexdigest()
 
     def resolve(self, destination: str) -> int | None:
