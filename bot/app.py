@@ -85,6 +85,7 @@ class Bot:
         self.git_persist = git_persist
         self.operator_ids = frozenset(operator_ids or ())
         self.username = ""
+        self.stopping = False
         self.last_action: dict[tuple[int, str], float] = {}
         self.delivery = DeliveryQueue(self)
         self._update_id: int | None = None
@@ -474,24 +475,28 @@ class Bot:
         except TelegramError as exc:
             print(f"setMyCommands: {exc}", flush=True)
 
-    def run(self, max_seconds: float | None = None) -> None:
+    def run(self, max_seconds: float | None = None, *, heartbeat: Path | None = None) -> None:
         self.username = self.api("getMe")["username"].lower()
         self.setup_commands()
         deadline = time.monotonic() + max_seconds if max_seconds else None
         offset: int | None = None
         print("Бот запущен, жду сообщений...", flush=True)
-        while deadline is None or time.monotonic() < deadline:
+        while not self.stopping and (deadline is None or time.monotonic() < deadline):
             self.delivery.retry_pending()
             try:
                 updates = get_updates(self.token, offset=offset, timeout=25)
             except TelegramError as exc:
                 print(f"getUpdates: {exc}", flush=True)
+                if self.stopping:
+                    break
                 if exc.code == 409:
                     print("Бот уже запущен где-то ещё (409 Conflict). Жду минуту.", flush=True)
                     time.sleep(60)
                 else:
                     time.sleep(5)
                 continue
+            if heartbeat is not None:
+                heartbeat.touch()
             for update in updates:
                 try:
                     self.handle_update(update)

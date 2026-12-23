@@ -11,19 +11,42 @@ permissions:
 
 jobs:
   update:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      revision: ${{ steps.commit.outputs.revision }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: python -m bot --update-ratings
       - name: Закоммитить
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/films.json
-          git commit -m "Рейтинги на $(date -u +%Y-%m-%d) [skip ci]" || exit 0
-          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          git diff --cached --quiet && exit 0
+          git commit -m "Рейтинги на $(date -u +%Y-%m-%d)"
+          for attempt in 1 2 3; do
+            git pull --rebase
+            if git push; then
+              echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "Не удалось отправить рейтинги, попытка $attempt/3"
+            sleep 5
+          done
           exit 1
+
+  # Коммиты от GITHUB_TOKEN не вызывают событие push для других workflow.
+  release:
+    needs: update
+    if: needs.update.outputs.revision != ''
+    uses: ./.github/workflows/tests.yml
+    with:
+      revision: ${{ needs.update.outputs.revision }}

@@ -1,13 +1,42 @@
 from __future__ import annotations
 
 import json
+import socket
 import time
-from http.client import HTTPException
+from http.client import HTTPException, HTTPSConnection
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import HTTPSHandler, Request, build_opener, urlopen
 from uuid import uuid4
+
+from .config import flag
+
+
+def _connect_ipv6_first(address, timeout, source_address=None):
+    """Меняем только порядок TCP-подключения. Имя для TLS остаётся прежним."""
+    host, port = address
+    addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    last_error = None
+    for family, _, _, _, target in sorted(addresses, key=lambda x: x[0] != socket.AF_INET6):
+        try:
+            sock = socket.create_connection(target[:2], min(timeout, 4), source_address)
+        except OSError as exc:
+            last_error = exc
+            continue
+        sock.settimeout(timeout)
+        return sock
+    raise last_error or OSError("Нет адресов для подключения к Telegram")
+
+
+class _TelegramHTTPS(HTTPSHandler):
+    def https_open(self, req):
+        def connection(*args, **kwargs):
+            conn = HTTPSConnection(*args, **kwargs)
+            conn._create_connection = _connect_ipv6_first
+            return conn
+
+        return self.do_open(connection, req)
 
 
 class TelegramError(RuntimeError):
@@ -54,7 +83,8 @@ def _api_call(
     )
 
     try:
-        with urlopen(request, timeout=timeout) as response:
+        open_request = build_opener(_TelegramHTTPS()).open if flag("TELEGRAM_PREFER_IPV6") else urlopen
+        with open_request(request, timeout=timeout) as response:
             raw = response.read()
     except HTTPError as exc:
         body = {}

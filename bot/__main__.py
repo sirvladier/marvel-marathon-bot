@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import signal
 import subprocess
 import sys
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import marathon as m, reports
@@ -49,8 +51,11 @@ def main(argv: list[str] | None = None) -> int:
                         help="очистить очередь Telegram перед запуском")
     args = parser.parse_args(argv)
 
-    load_dotenv()
+    load_dotenv(env("BOT_ENV_FILE") or ROOT / ".env")
+    state_path = Path(env("BOT_STATE_PATH") or STATE_PATH)
     try:
+        if env("BOT_STATE_PATH") and not state_path.is_file():
+            raise ConfigError("Файл прогресса BOT_STATE_PATH отсутствует")
         if args.setup:
             return setup()
         if args.update_ratings:
@@ -58,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Обновлено полей: {update_file(FILMS_PATH)}")
             return 0
         if args.dry_run:
-            films, state = m.load_films(FILMS_PATH), m.State.load(STATE_PATH)
+            films, state = m.load_films(FILMS_PATH), m.State.load(state_path)
             today = datetime.now(ZoneInfo(env("TIMEZONE", "Europe/Moscow"))).date()
             film = m.next_film(films, state, today)
             print(m.film_card(films, state, film, today) if film else reports.end_of_queue_text(films, state))
@@ -69,13 +74,18 @@ def main(argv: list[str] | None = None) -> int:
             from .telegram import find_chat
             return find_chat(token)
         from .app import Bot
-        bot = Bot(token, get_chat_ids(), FILMS_PATH, STATE_PATH,
+        bot = Bot(token, get_chat_ids(), FILMS_PATH, state_path,
                   tz=env("TIMEZONE", "Europe/Moscow"), git_persist=flag("GIT_PERSIST"),
                   operator_ids=get_operator_ids())
         if args.drop_pending_updates:
             bot.api("deleteWebhook", drop_pending_updates=True)
             print("Очередь Telegram очищена.", flush=True)
-        bot.run(max_seconds=args.max_minutes * 60 if args.max_minutes else None)
+        def request_stop(signum, frame):
+            bot.stopping = True
+
+        signal.signal(signal.SIGTERM, request_stop)
+        bot.run(max_seconds=args.max_minutes * 60 if args.max_minutes else None,
+                heartbeat=Path(env("BOT_HEARTBEAT")) if env("BOT_HEARTBEAT") else None)
         return 0
     except ConfigError as exc:
         print(f"Ошибка настройки: {exc}", file=sys.stderr)
